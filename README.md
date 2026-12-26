@@ -19,7 +19,7 @@ La interfaz se ha visto en el móvil de Suspect. Los cambios de GPS y mando de l
 Instalación
 1. Descarga Leonida-Properties-0.4.3.zip en Releases → Assets. Extrae el ZIP fuera del juego.
 2. Cierra el juego. Haz una copia de tu partida y, si vas a actualizar, guarda los archivos anteriores del mod fuera de scripts.
-3. Pulsa Win + R y abre la ruta de Suspect 2.0.1 que aparece debajo. Si usas otra ubicación, comprueba en vise.log qué directorio de scripts está activo.
+3. Pulsa Win + R y abre la ruta de Suspect que aparece debajo. Si usas otra ubicación, comprueba en vise.log qué directorio de scripts está activo.
 4. Copia el contenido de la carpeta scripts del ZIP dentro de la carpeta que acabas de abrir. Combina lib y rent. Conserva los archivos de otros mods.
 5. Entra en modo historia, espera unos 15 segundos y abre Propiedades en el móvil.
 %LOCALAPPDATA%\VIctorySuspect\versions\
