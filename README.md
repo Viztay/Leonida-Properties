@@ -13,7 +13,7 @@ Aquí	Precio, dirección, distancia, plazo de amortización y saldo tras la comp
 En venta	Hasta 40 ofertas ordenadas por distancia, dentro de un catálogo de 511 negocios. Puedes marcar una sin comprarla.
 Por ejemplo, Volcano Coffee Co. en Capri cuesta 180.000 $ y genera 7.200 $ por día de juego. Recuperas la inversión tras 25 cobros. Si vendes el negocio, recibes el 50 % del precio de compra.
 Compatibilidad
-La configuración de referencia es Windows, VIctory Suspect 2.0.1, VISE 0.9.5 y el complemento Luau activo. El ZIP contiene el mod y su documentación. Necesitas disponer del juego y del entorno de ejecución.
+La configuración de referencia es Windows, VIctory Suspect, VISE 0.9.5 y el complemento Luau activo. El ZIP contiene el mod y su documentación. Necesitas disponer del juego y del entorno de ejecución.
 
 La interfaz se ha visto en el móvil de Suspect. Los cambios de GPS y mando de la 0.4.3 se han probado en simulación y quedan pendientes de validación en el juego. La compatibilidad de esta versión con otros ports sigue sin confirmar.
 Instalación
