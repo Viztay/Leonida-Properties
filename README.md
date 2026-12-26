@@ -61,6 +61,6 @@ Ayuda
 - Falta el icono. Revisa la ruta, los seis archivos y la carga de vise-luau.asi en el registro.
 - El móvil muestra una versión anterior. Busca LP04 interfaz 0.4.3 activa en el registro tras abrir Propiedades.
 - No responde el GPS. Repite la prueba y busca LP043. Para comunicar el fallo, indica las versiones de Suspect y VISE, el botón usado, el negocio y el mensaje que apareció. Comparte solo las líneas relevantes y oculta los nombres de usuario y las rutas personales.
-Registro de la instalación de referencia de Suspect 2.0.1
-%LOCALAPPDATA%\VIctorySuspect\versions\v2.0.1\vise.log
+Registro de la instalación de referencia de Suspect
+%LOCALAPPDATA%\VIctorySuspect\versions\
 Leonida Properties · Viztay · [Procedencia de los componentes y avisos](docs/AVISOS.txt)
