@@ -1,5 +1,5 @@
 Leonida Properties
-v0.4.3 · Versión preliminar · Modo historia · Adaptación de Viztay
+v0.4.3 · Modo historia · Adaptación de Viztay
 
 Compra negocios en Leonida y cobra sus rentas en el banco del juego. Desde el móvil puedes comparar precios, marcar un destino y ver cuánto ha generado cada propiedad.
 
