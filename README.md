@@ -22,7 +22,7 @@ Instalación
 3. Pulsa Win + R y abre la ruta de Suspect 2.0.1 que aparece debajo. Si usas otra ubicación, comprueba en vise.log qué directorio de scripts está activo.
 4. Copia el contenido de la carpeta scripts del ZIP dentro de la carpeta que acabas de abrir. Combina lib y rent. Conserva los archivos de otros mods.
 5. Entra en modo historia, espera unos 15 segundos y abre Propiedades en el móvil.
-%LOCALAPPDATA%\VIctorySuspect\versions\v2.0.1\scripts
+%LOCALAPPDATA%\VIctorySuspect\versions\
 El archivo principal debe quedar en scripts\rent_mod.luau. Si ves scripts\scripts, hay una carpeta de más.
 
 Al actualizar desde la 0.4.2, sustituye juntos rent_mod.luau y lib\rent_phone.luau. La descarga completa ya incluye los dos. Evita ejecutar otra copia de Rent Mod a la vez porque comparte archivos y datos de partida.
