@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="898" viewBox="0 0 1040 898" font-family="Arial, Liberation Sans, sans-serif">
+<title>Simulación de compra en efectivo y progreso tras quince cobros</title>
+<rect width="1040" height="898" fill="#222b3c"/>
+<rect x="16" y="16" width="496" height="866" fill="#05080f"/>
+<rect x="16" y="16" width="496" height="96" fill="#121721"/>
+<text x="40" y="66" font-weight="700" font-size="28" textLength="168" lengthAdjust="spacingAndGlyphs" fill="#ffffff">Propiedades</text>
+<text x="344" y="64" font-weight="400" font-size="18" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#73ff8c">Efectivo $242,500</text>
+<text x="77" y="102" font-weight="400" font-size="20" textLength="43" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Mías</text>
+<text x="242" y="102" font-weight="700" font-size="20" textLength="44" lengthAdjust="spacingAndGlyphs" fill="#ffffff">Aquí</text>
+<rect x="205" y="106" width="117" height="4" fill="#ffc740"/>
+<text x="390" y="102" font-weight="400" font-size="20" textLength="79" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">En venta</text>
+<rect x="16" y="112" width="496" height="2" fill="#333d52"/>
+<text x="40" y="144" font-weight="700" font-size="16" textLength="136" lengthAdjust="spacingAndGlyphs" fill="#ffc740">En esta ubicación</text>
+<text x="40" y="188" font-weight="700" font-size="28" textLength="353" lengthAdjust="spacingAndGlyphs" fill="#ffffff">Volcano Coffee Co. - Capri</text>
+<text x="40" y="218" font-weight="400" font-size="18" textLength="151" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Restaurante, Capri</text>
+<text x="48" y="266" font-weight="400" font-size="20" textLength="157" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Precio de compra</text>
+<text x="397" y="266" font-weight="700" font-size="20" textLength="83" lengthAdjust="spacingAndGlyphs" fill="#ffc740">$180,000</text>
+<rect x="48" y="280" width="432" height="2" fill="#1c2433"/>
+<text x="48" y="314" font-weight="400" font-size="20" textLength="141" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Ingresos diarios</text>
+<text x="419" y="314" font-weight="700" font-size="20" textLength="61" lengthAdjust="spacingAndGlyphs" fill="#73ff8c">$7,200</text>
+<rect x="48" y="328" width="432" height="2" fill="#1c2433"/>
+<text x="48" y="362" font-weight="400" font-size="20" textLength="116" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Amortización</text>
+<text x="324" y="362" font-weight="700" font-size="20" textLength="156" lengthAdjust="spacingAndGlyphs" fill="#ffffff">25 días de juego</text>
+<rect x="48" y="376" width="432" height="2" fill="#1c2433"/>
+<text x="48" y="410" font-weight="400" font-size="20" textLength="83" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Dirección</text>
+<text x="318" y="410" font-weight="700" font-size="20" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#ffffff">Sin calle cercana</text>
+<rect x="48" y="424" width="432" height="2" fill="#1c2433"/>
+<text x="48" y="458" font-weight="400" font-size="20" textLength="82" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Distancia</text>
+<text x="446" y="458" font-weight="700" font-size="20" textLength="34" lengthAdjust="spacingAndGlyphs" fill="#ffffff">0 m</text>
+<rect x="48" y="472" width="432" height="2" fill="#1c2433"/>
+<text x="48" y="567" font-weight="700" font-size="16" textLength="137" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">FORMA DE PAGO</text>
+<text x="292" y="567" font-weight="700" font-size="16" textLength="188" lengthAdjust="spacingAndGlyphs" fill="#ffc740">P / A / Cruz para cambiar</text>
+<rect x="48" y="581" width="210" height="88" fill="#121721"/>
+<text x="62" y="615" font-weight="700" font-size="18" textLength="55" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Banco</text>
+<text x="62" y="651" font-weight="700" font-size="21" textLength="88" lengthAdjust="spacingAndGlyphs" fill="#ffffff">$300,000</text>
+<rect x="270" y="581" width="210" height="88" fill="#1c2433"/>
+<rect x="270" y="581" width="210" height="4" fill="#ffc740"/>
+<text x="284" y="615" font-weight="700" font-size="18" textLength="86" lengthAdjust="spacingAndGlyphs" fill="#ffc740">&gt; Efectivo</text>
+<text x="284" y="651" font-weight="700" font-size="21" textLength="88" lengthAdjust="spacingAndGlyphs" fill="#ffffff">$242,500</text>
+<text x="48" y="506" font-weight="400" font-size="20" textLength="183" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Saldo tras la compra</text>
+<text x="408" y="506" font-weight="700" font-size="20" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#73ff8c">$62,500</text>
+<rect x="48" y="520" width="432" height="2" fill="#1c2433"/>
+<text x="200" y="712" font-weight="700" font-size="17" textLength="128" lengthAdjust="spacingAndGlyphs" fill="#ffc740">Confirma en 6 s</text>
+<rect x="48" y="742" width="432" height="64" fill="#fa611a"/>
+<text x="104" y="782" font-weight="700" font-size="22" textLength="319" lengthAdjust="spacingAndGlyphs" fill="#ffffff">Confirmar / Efectivo / $180,000</text>
+<rect x="16" y="830" width="496" height="52" fill="#121721"/>
+<rect x="16" y="830" width="496" height="2" fill="#333d52"/>
+<text x="137" y="864" font-weight="400" font-size="16" textLength="253" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Enter / X / Cuadrado para confirmar</text>
+<rect x="528" y="16" width="496" height="866" fill="#05080f"/>
+<rect x="528" y="16" width="496" height="96" fill="#121721"/>
+<text x="552" y="66" font-weight="700" font-size="28" textLength="168" lengthAdjust="spacingAndGlyphs" fill="#ffffff">Propiedades</text>
+<text x="869" y="64" font-weight="400" font-size="18" textLength="131" lengthAdjust="spacingAndGlyphs" fill="#73ff8c">Banco $408,000</text>
+<text x="588" y="102" font-weight="700" font-size="20" textLength="44" lengthAdjust="spacingAndGlyphs" fill="#ffffff">Mías</text>
+<rect x="552" y="106" width="117" height="4" fill="#ffc740"/>
+<text x="755" y="102" font-weight="400" font-size="20" textLength="41" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Aquí</text>
+<text x="902" y="102" font-weight="400" font-size="20" textLength="79" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">En venta</text>
+<rect x="528" y="112" width="496" height="2" fill="#333d52"/>
+<text x="552" y="150" font-weight="400" font-size="18" textLength="96" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">&lt; Volver (B)</text>
+<text x="552" y="194" font-weight="700" font-size="28" textLength="353" lengthAdjust="spacingAndGlyphs" fill="#ffffff">Volcano Coffee Co. - Capri</text>
+<text x="552" y="224" font-weight="400" font-size="18" textLength="151" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Restaurante, Capri</text>
+<text x="560" y="276" font-weight="400" font-size="20" textLength="83" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Dirección</text>
+<text x="830" y="276" font-weight="700" font-size="20" textLength="162" lengthAdjust="spacingAndGlyphs" fill="#ffffff">Sin calle cercana</text>
+<rect x="560" y="290" width="432" height="2" fill="#1c2433"/>
+<text x="560" y="324" font-weight="400" font-size="20" textLength="129" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Precio pagado</text>
+<text x="909" y="324" font-weight="700" font-size="20" textLength="83" lengthAdjust="spacingAndGlyphs" fill="#ffffff">$180,000</text>
+<rect x="560" y="338" width="432" height="2" fill="#1c2433"/>
+<text x="560" y="372" font-weight="400" font-size="20" textLength="141" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Ingresos diarios</text>
+<text x="931" y="372" font-weight="700" font-size="20" textLength="61" lengthAdjust="spacingAndGlyphs" fill="#73ff8c">$7,200</text>
+<rect x="560" y="386" width="432" height="2" fill="#1c2433"/>
+<text x="560" y="420" font-weight="400" font-size="20" textLength="122" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Total cobrado</text>
+<text x="909" y="420" font-weight="700" font-size="20" textLength="83" lengthAdjust="spacingAndGlyphs" fill="#73ff8c">$108,000</text>
+<rect x="560" y="434" width="432" height="2" fill="#1c2433"/>
+<text x="560" y="468" font-weight="400" font-size="20" textLength="111" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Venta (50%)</text>
+<text x="920" y="468" font-weight="700" font-size="20" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#ffc740">$90,000</text>
+<rect x="560" y="482" width="432" height="2" fill="#1c2433"/>
+<text x="560" y="516" font-weight="400" font-size="20" textLength="82" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Distancia</text>
+<text x="958" y="516" font-weight="700" font-size="20" textLength="34" lengthAdjust="spacingAndGlyphs" fill="#ffffff">0 m</text>
+<rect x="560" y="530" width="432" height="2" fill="#1c2433"/>
+<text x="560" y="564" font-weight="400" font-size="20" textLength="155" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Recuperado 60%</text>
+<text x="852" y="564" font-weight="700" font-size="20" textLength="140" lengthAdjust="spacingAndGlyphs" fill="#ffc740">10 cobros más</text>
+<rect x="560" y="578" width="432" height="2" fill="#1c2433"/>
+<rect x="560" y="579" width="432" height="5" fill="#1c2433"/>
+<rect x="560" y="579" width="259" height="5" fill="#ffc740"/>
+<rect x="560" y="742" width="432" height="64" fill="#1c2433"/>
+<text x="675" y="782" font-weight="700" font-size="22" textLength="202" lengthAdjust="spacingAndGlyphs" fill="#ffffff">Vender por $90,000</text>
+<rect x="528" y="830" width="496" height="52" fill="#121721"/>
+<rect x="528" y="830" width="496" height="2" fill="#333d52"/>
+<text x="598" y="864" font-weight="400" font-size="16" textLength="356" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Enter / X del mando: vender dos veces    B: volver</text>
+</svg>

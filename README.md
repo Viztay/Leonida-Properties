@@ -1,66 +1,121 @@
-Leonida Properties
-v0.4.3 · Modo historia · Adaptación de Viztay
+# Leonida Properties
 
-Compra negocios en Leonida y cobra sus rentas en el banco del juego. Desde el móvil puedes comparar precios, marcar un destino y ver cuánto ha generado cada propiedad.
+**0.5.0 · GTA VI en PC · Modo historia · Adaptación de Viztay**
 
-Instalación · Primera compra · Controles · Mapa y GPS · Ayuda
+[**Descargar la última versión**](https://github.com/Viztay/Leonida-Properties/releases/latest) · [Instalar](#instalación) · [Controles](#controles) · [Compatibilidad](#compatibilidad) · [Solución de problemas](#solución-de-problemas)
 
-Vista previa de la interfaz 0.4.3 con datos simulados. Si aún no tienes negocios, «Mías» te mostrará ofertas cercanas.
-Qué puedes hacer
-Pestaña	Qué encontrarás
-Mías	Ingresos diarios, cobros acumulados, impagos y valor de reventa.
-Aquí	Precio, dirección, distancia, plazo de amortización y saldo tras la compra. Si estás lejos, verás el negocio en venta más cercano.
-En venta	Hasta 40 ofertas ordenadas por distancia, dentro de un catálogo de 511 negocios. Puedes marcar una sin comprarla.
-Por ejemplo, Volcano Coffee Co. en Capri cuesta 180.000 $ y genera 7.200 $ por día de juego. Recuperas la inversión tras 25 cobros. Si vendes el negocio, recibes el 50 % del precio de compra.
-Compatibilidad
-La configuración de referencia es Windows, VIctory Suspect, VISE 0.9.5 y el complemento Luau activo. El ZIP contiene el mod y su documentación. Necesitas disponer del juego y del entorno de ejecución.
+![Ilustración promocional de Leonida Properties 0.5.0. Un café al atardecer y la llave de tu próximo negocio.](Leonida-Properties-0.5.0.png)
 
-La interfaz se ha visto en el móvil de Suspect. Los cambios de GPS y mando de la 0.4.3 se han probado en simulación y quedan pendientes de validación en el juego. La compatibilidad de esta versión con otros ports sigue sin confirmar.
-Instalación
-1. Descarga Leonida-Properties-0.4.3.zip en Releases → Assets. Extrae el ZIP fuera del juego.
-2. Cierra el juego. Haz una copia de tu partida y, si vas a actualizar, guarda los archivos anteriores del mod fuera de scripts.
-3. Pulsa Win + R y abre la ruta de Suspect que aparece debajo. Si usas otra ubicación, comprueba en vise.log qué directorio de scripts está activo.
-4. Copia el contenido de la carpeta scripts del ZIP dentro de la carpeta que acabas de abrir. Combina lib y rent. Conserva los archivos de otros mods.
-5. Entra en modo historia, espera unos 15 segundos y abre Propiedades en el móvil.
-%LOCALAPPDATA%\VIctorySuspect\versions\
-El archivo principal debe quedar en scripts\rent_mod.luau. Si ves scripts\scripts, hay una carpeta de más.
+**¿Te gastarías 180.000 $ en una cafetería?** En Capri, Volcano Coffee Co. paga 7.200 $ por día de juego. A los 15 cobros habrás recuperado el 60 % del precio. Con 10 más, el café se habrá pagado solo.
 
-Al actualizar desde la 0.4.2, sustituye juntos rent_mod.luau y lib\rent_phone.luau. La descarga completa ya incluye los dos. Evita ejecutar otra copia de Rent Mod a la vez porque comparte archivos y datos de partida.
+Elige entre **511 negocios**, marca la ruta desde el móvil y paga con **efectivo o banco**. En **Mías** puedes consultar las rentas, ver cuánto te falta para recuperar la inversión y vender por el 50 % del precio.
+
+## Novedades de la 0.5.0
+
+- **Dos saldos en la misma ficha.** Compara cuánto te quedaría al pagar con cada uno. Si te falta dinero, verás cuánto. El mod nunca suma las dos cuentas para completar el pago.
+- **Confirmación con cuenta atrás.** El importe, el negocio y la forma de pago deben coincidir en las dos pulsaciones. Cambiar de método cancela la confirmación.
+- **Progreso por negocio.** La ficha muestra el porcentaje recuperado y los cobros pendientes. Una vez amortizado, muestra el beneficio acumulado por rentas.
+- **Instalador reversible.** Comprueba la carpeta de VISE, conserva los archivos anteriores y verifica los seis archivos del mod. Admite rutas personalizadas.
+- **Vista compacta.** Si el port dispone de HUD pero carece de la interfaz del móvil, abre Propiedades con **F7**.
+
+![Simulación del pago en efectivo de Volcano Coffee Co. y de su ficha tras 15 cobros](menu-0.5.0.svg)
+
+*Simulación de la interfaz con datos de ejemplo. La ilustración de portada se ha creado con IA.*
+
+## Instalación
+
+1. Cierra el juego, guarda una copia de tu partida y descarga **Leonida-Properties-0.5.0.zip** desde [Releases](https://github.com/Viztay/Leonida-Properties/releases/latest). Extrae todo el ZIP **fuera del juego**. El ZIP de la 0.4.3 que figura en el historial es anterior.
+2. En Windows, abre **Instalar.cmd**. Elige la versión del port que realmente ejecutas o **M** para buscar la carpeta de VISE. Puedes seleccionar su carpeta `scripts`.
+3. Usa **1 · Comprobar** para revisar el destino sin escribir. Para aplicar los cambios, abre el instalador y elige **2 · Instalar o actualizar**. Repite el proceso para cada instalación que tenga su propia carpeta de scripts.
+4. Entra en modo historia, espera unos **15 segundos** y abre **Propiedades** en el móvil. Si no ves el icono, prueba **F7** con el móvil abierto.
+
+El instalador solo gestiona los seis archivos de la tabla. Antes de cambiarlos hace una copia en `.Leonida-Properties` junto a `scripts`. Para volver a la versión anterior o retirar una instalación nueva, usa **3 · Deshacer última instalación**. Si has editado algún archivo, la restauración se detendrá para conservar tus cambios. Las partidas y los datos de `scripts/.data` quedan fuera de la restauración.
+
 <details>
-<summary>Comprobar los seis archivos instalados</summary>Ubicación	Archivos
-scripts\	rent_mod.luau
-scripts\lib\	rent_phone.luau, rent_streets.luau, rent_gangs.luau
-scripts\rent\	icon.png, lp03_font.png
-Para desinstalar, cierra el juego y retira únicamente estos seis archivos. Restaura las copias anteriores si sustituiste otro mod. Conserva tus partidas y los datos de VISE.
-</details>Primera compra
-1. Elige un negocio en En venta y marca su ubicación. Para probar el GPS sin gastar dinero, elige uno a más de 100 m y comprueba el mapa.
-2. Acércate a 25 m o menos. En Aquí, comprueba el nombre, el precio y el saldo. El pago se hace desde el banco del juego.
-3. Pulsa el botón de compra y confirma en los siguientes 6 segundos. La propiedad aparecerá en Mías.
-4. Al cambiar el día del juego, el mod abona las rentas de los negocios que estén pagando. Abre una ficha en Mías para consultar sus cobros o vender.
-Controles
-Acción	Teclado	Xbox	PlayStation
-Cambiar pestaña	← / →	Cruceta izquierda / derecha	Cruceta izquierda / derecha
-Elegir negocio	↑ / ↓	Cruceta arriba / abajo	Cruceta arriba / abajo
-Abrir ficha en Mías	Enter	A o X	Cruz o cuadrado
-Marcar en En venta o en una ficha de oferta	X o Enter	A o X	Cruz o cuadrado
-Confirmar compra o venta	Enter dos veces	X dos veces	Cuadrado dos veces
-Volver o salir	Retroceso	B	Círculo
-Con el móvil abierto, F7 permite abrir la aplicación manualmente o alternar la vista auxiliar si el port la admite. La tecla X del teclado permite marcar ofertas sin confirmar pagos.
-Mapa y GPS
-La versión 0.4.3 comprueba si el punto activo coincide con el negocio seleccionado. Al marcar una oferta puedes sustituir el destino que tenías en el mapa.
-Mensaje	Qué significa
-Destino marcado	El punto activo coincide con el negocio con un margen de 5 m. El juego decide si dibuja la ruta.
-Pin creado. GPS sin confirmar	Hay un marcador provisional. Consulta el mapa de pausa. Si el GPS sigue inactivo, guarda el móvil en los 12 segundos siguientes para que el mod vuelva a intentarlo una vez.
-Mapa sin confirmar	No se ha podido verificar el punto ni crear el marcador. Revisa el registro.
-Guardado y bandas
-[!WARNING]
-Los 511 negocios son el catálogo. El número que puedes conservar en una partida varía con los ingresos acumulados. Esta versión guarda propiedades y cobros en una sola entrada de hasta 4096 bytes, según la documentación de VISE. Si aparece un aviso de espacio en Mías, conserva una copia anterior y evita nuevas compras hasta comprobar que la partida se guarda y carga correctamente.
+<summary>Instalación manual, Linux y otras rutas</summary>
 
-Las ocupaciones requieren scripts\lib\npc_director.luau de una distribución compatible de VISE. Este archivo es externo al mod. Un negocio ocupado sigue siendo tuyo, pero deja de pagar. Si cargas una partida con una ocupación activa y falta el módulo de bandas, se pausan las compras, ventas y rentas hasta recuperarlo.
-Ayuda
-- Falta el icono. Revisa la ruta, los seis archivos y la carga de vise-luau.asi en el registro.
-- El móvil muestra una versión anterior. Busca LP04 interfaz 0.4.3 activa en el registro tras abrir Propiedades.
-- No responde el GPS. Repite la prueba y busca LP043. Para comunicar el fallo, indica las versiones de Suspect y VISE, el botón usado, el negocio y el mensaje que apareció. Comparte solo las líneas relevantes y oculta los nombres de usuario y las rutas personales.
-Registro de la instalación de referencia de Suspect
-%LOCALAPPDATA%\VIctorySuspect\versions\
-Leonida Properties · Viztay · [Procedencia de los componentes y avisos](docs/AVISOS.txt)
+Copia el **contenido** de `scripts` del ZIP en el directorio de scripts que usa VISE según `vise.log`. Combina las carpetas sin borrar otros mods. Evita `scripts/scripts` y otras copias activas de Rent Mod. Comparten nombres y datos de partida.
+
+| Carpeta de destino | Archivos |
+| --- | --- |
+| `scripts/` | `rent_mod.luau` |
+| `scripts/lib/` | `rent_phone.luau`, `rent_streets.luau`, `rent_gangs.luau` |
+| `scripts/rent/` | `icon.png`, `lp03_font.png` |
+
+En el repositorio, los seis archivos están en la raíz y el instalador también reconoce esa distribución. Para actualizar, sustituye el conjunto completo. Para retirar una instalación manual, elimina solo esos seis archivos y recupera las copias anteriores que correspondan.
+
+En PowerShell puedes comprobar una ubicación sin escribir archivos.
+
+```powershell
+.\Instalar.ps1 -Action List
+.\Instalar.ps1 -Action Check -Path 'D:\Mi port\scripts'
+```
+
+Para aplicar o deshacer, cambia `Check` por `Install` o `Restore`. En Linux con PowerShell 7 puedes usar `pwsh ./Instalar.ps1 -Action Check -Path /ruta/al/port`. Se reconoce la estructura Linux de VISE, pendiente de prueba en Linux.
+
+</details>
+
+## Primera compra
+
+1. En **En venta**, elige una de las 40 ofertas más cercanas y marca el destino. También puedes abrir la ficha de una oferta en **Mías** si todavía no has comprado nada.
+2. Acércate a **25 m o menos** y entra en **Aquí**. Si hay varios negocios, selecciona el correcto.
+3. El banco aparece seleccionado al iniciar el mod. Pulsa **P** en teclado, **A** en Xbox o **Cruz** en PlayStation para alternar entre banco y efectivo. Comprueba el saldo restante.
+4. Pulsa **Enter**, **X de Xbox** o **Cuadrado de PlayStation** y vuelve a pulsar antes de **6 segundos**. La compra se valida con el saldo actual.
+5. Cada cambio de día, los negocios activos ingresan su renta en el **banco**, incluso si pagaste en efectivo. Las ventas también se abonan en el banco.
+
+## Controles
+
+| Acción | Teclado | Xbox | PlayStation |
+| --- | --- | --- | --- |
+| Cambiar pestaña | ← / → | Cruceta izquierda / derecha | Cruceta izquierda / derecha |
+| Elegir negocio | ↑ / ↓ | Cruceta arriba / abajo | Cruceta arriba / abajo |
+| Abrir ficha en Mías | Enter | A o X | Cruz o Cuadrado |
+| Marcar una oferta | X o Enter | A o X | Cruz o Cuadrado |
+| Cambiar pago en Aquí, junto al negocio | **P** | **A** | **Cruz** |
+| Comprar en Aquí o vender desde Mías | Enter ×2 | X ×2 | Cuadrado ×2 |
+| Volver o salir | Retroceso | B | Círculo |
+
+**X del teclado** solo marca destinos. Con el móvil abierto, **F7** abre la app o alterna la vista compacta si hay HUD. Si el port carece de la API del móvil, **F7** abre y cierra directamente la vista compacta.
+
+## Compatibilidad
+
+El mod utiliza [VISE con Luau](https://github.com/letilav0/VISE). El ZIP incluye el mod, el instalador y la documentación. El juego y VISE se instalan por separado. El nombre del port por sí solo no garantiza que funcionen el móvil, los pagos o el guardado.
+
+| Entorno | Qué se ha comprobado |
+| --- | --- |
+| Suspect 2.0.1, 2.1.0, 2.2.1 y 2.3.0 con VISE 0.9.5 | Detección local de los archivos de VISE y Luau en Windows. |
+| Suspect Classic 3.0.0 y Native | Se reconocen sus ubicaciones locales. En las copias revisadas faltaba VISE con Luau. |
+| VIctory Bogdy, VODKA y Tequila | Búsqueda en carpetas de versiones o configuración del launcher. Requieren una instalación válida de VISE. |
+| Otros ports y carpetas portátiles | Selección manual de la raíz de VISE o de `scripts`. También se comprueba `VISE-Hook` cuando contiene el entorno reconocido. |
+
+La 0.5.0 se ha probado **en simulación**. Falta validar en partida real cada combinación de port, versión de VISE y mando. Para preparar el entorno, consulta [VISE Manager](https://github.com/letilav0/VISE/tree/main/tools/vise-manager) y la [guía del instalador de VISE](https://github.com/letilav0/VISE/blob/main/docs/installer-cli.md).
+
+**Pagos.** Cuando están disponibles las cuatro funciones de BuckMe, se usan sus transacciones bancarias. En versiones anteriores se utiliza el saldo bancario disponible mediante `_ADD_CASH`. El efectivo utiliza la cartera del personaje. Si el port no puede leer una cuenta, esa opción queda inactiva. Según la [guía de VISE](https://github.com/letilav0/VISE/blob/main/docs/luau-cookbook.md#money), en la compilación 1.0.2.1 la escritura bancaria antigua puede afectar a los cajeros hasta volver a cargar la partida.
+
+**Partidas.** Se conserva el formato de guardado de Rent Mod. Los 511 negocios son el catálogo. La capacidad de cada partida depende de la longitud de los datos. El mod comprueba antes de comprar si la propiedad y un cobro más cabrían en los [4096 bytes de la entrada de guardado](https://github.com/letilav0/VISE/blob/main/docs/luau-cookbook.md#data-in-the-players-saves). Si falta la API de partida, usa la copia local de VISE, compartida entre partidas de esa instalación. Si aparece un aviso de espacio, guarda una copia y revisa la carga antes de seguir comprando.
+
+**Bandas.** Las ocupaciones requieren `scripts/lib/npc_director.luau` de una distribución compatible de VISE. Un negocio ocupado sigue siendo tuyo, pero no genera renta. Si hay una ocupación guardada y falta el módulo, las compras, ventas y rentas se pausan hasta recuperarlo.
+
+## Solución de problemas
+
+- **No aparece la aplicación.** Comprueba la ruta con la opción 1 y busca `Leonida Properties 0.5.0 loaded` y `LP050 banco=` en `vise.log`. Si se carga otra versión, revisa qué carpeta está activa. Cuando la pantalla del móvil falla y hay HUD, el mod intenta mostrar la vista compacta a los tres segundos.
+- **El pago no está disponible.** Comprueba que estás dentro del radio y que la partida ha terminado de cargar. Si ves un aviso de pago parcial, revisa el saldo y el registro antes de volver a cargar una partida. El mod bloquea más operaciones tras detectar un importe parcial.
+- **El GPS no dibuja ruta.** «Destino marcado» indica que el punto coincide con el negocio con un margen de 5 m. Si aparece «Pin creado», guarda el móvil en los 12 segundos siguientes para que lo intente de nuevo. El juego decide si dibuja la ruta.
+- **Informar de un fallo.** Indica el port, la versión de VISE, el negocio, la tecla o botón y las líneas relevantes de `vise.log` que contengan `LP050`. Oculta nombres de usuario y rutas personales.
+
+<details>
+<summary>Reproducir las pruebas desde el repositorio</summary>
+
+Desde la raíz, con Python 3.10 o posterior, la CLI de Luau y Windows PowerShell, ejecuta los comandos en este orden.
+
+```powershell
+python test_mod.py luau
+python package.py
+python -B test_installer.py
+```
+
+La primera prueba simula las funciones de VISE y ejecuta el código de la app. La segunda crea el ZIP junto a la carpeta del repositorio. La tercera instala ese ZIP en carpetas temporales y comprueba la restauración, los archivos ajenos y los errores de copia. Los archivos de prueba solo están en el repositorio.
+
+</details>
+
+[Procedencia y avisos](AVISOS.txt) · [Licencia del repositorio](LICENSE) · [Base de Rent Mod por extralifemike](https://github.com/extralifemike/gta6-rent-mod)

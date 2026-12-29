@@ -1,4 +1,4 @@
--- Leonida Properties 0.4.3. VISE / modo historia. Adaptación de Viztay.
+-- Leonida Properties 0.5.0. VISE / modo historia. Adaptación de Viztay.
 -- Base Rent Mod de extralifemike. Notas originales a continuación.
 --
 -- v0.3 (Dec 16): the game's own shops and businesses are for sale. 511 of them, with their names, kinds and places
@@ -24,7 +24,7 @@
 --     Ctrl+F8 scans for buildings you can go into and marks them for sale; Ctrl+Backspace twice takes that back.
 --   * Marked properties show on the map and radar: green house = for sale, blue house = yours.
 --   * Buy in the Properties phone app, standing within 25 m of the property; press Enter / X twice.
---     Money comes from the bank only (Mike, Dec 14: app/mod purchases never use cash).
+--     P / A / Cross switches between bank and wallet before the two presses.
 --   * Every new game day (midnight) the rent of everything you own goes into your bank.
 --   * "Propiedades" tile on the phone: what you own, rent a day, what's for sale.
 --
@@ -47,6 +47,7 @@
 ---------------------------------------------------------------- settings
 
 local BANK = 0x545AA73A          -- PATHSET_PLAYER_CURRENCY_BANK (luau-cookbook.md "Money")
+local WALLET = 0x96F2DE61        -- PATHSET_PLAYER_CURRENCY
 local SAVE_NAME = "Rent Mod"     -- name of our data in the story save
 local START_DELAY = 15           -- seconds after the script starts before anything happens
 local EDIT_NEAR = 15             -- metres: the editor works on a property this close
@@ -608,6 +609,7 @@ local pr = { id = nil, forId = nil, confirmUntil = 0, checkAt = 0, wasPressed = 
 local phone = { id = nil, tried = false, open = false }
 local RP, ctx                    -- v0.4: the phone pages library and its context (set up near the end)
 local GG                         -- v0.6: gang takeovers (lib\rent_gangs.luau)
+local pendingGang = ""
 -- building scan (Ctrl+F8 in the editor)
 local SCAN_RADIUS = 120          -- metres around you
 local SCAN_STEP = 6              -- metres between test points
@@ -839,13 +841,58 @@ local function about(p)
     return TYPES[p.t].name
 end
 
-local function bankAdd(delta)
-    local okR, has = pcall(vise.native.resolve, "VISE::_ADD_CASH")
-    if okR and not has then return nil, "VISE::_ADD_CASH isn't there" end
-    local bal, err = call("VISE::_ADD_CASH", "u32,i64->i64", BANK, delta)
-    if err then return nil, err end
-    if type(bal) ~= "number" or bal < 0 then return nil, "bank not ready (" .. tostring(bal) .. ")" end
-    return bal
+-- Keep the banking API consistent for debits, rent and resale. A failed
+-- transaction is never retried through a different API or payment method.
+local pay = { names = {bank="Banco", cash="Efectivo"} }
+function pay.resolves(name)
+    if not has(vise.native, "resolve") then return false end
+    local ok, value = pcall(vise.native.resolve, "VISE::_" .. name)
+    return ok and not not value and value ~= 0
+end
+function pay.amount(name, signature, ...)
+    local n, err = call("VISE::_" .. name, signature, ...)
+    if err or type(n) ~= "number" or n < 0 or n % 1 ~= 0 then
+        return nil, tostring(err or n)
+    end
+    return n
+end
+function pay.balance(method)
+    if method == "bank" and pay.buck then
+        return pay.amount("GET_BANK_BALANCE", "u32->i64", 0)
+    end
+    if method ~= "cash" and method ~= "bank" then return nil end
+    return pay.amount("ADD_CASH", "u32,i64->i64", method == "cash" and WALLET or BANK, 0)
+end
+function pay.refresh()
+    S.cash, S.bank = pay.balance("cash"), pay.balance("bank")
+end
+function pay.change(method, before, delta)
+    if not before or not pay.names[method] or before + delta < 0 then return nil, "saldo no válido" end
+    local expected = before + delta
+    if method == "bank" and pay.buck then
+        if delta > 0 and (pay.amount("BANK_ROOM", "->i64") or 0) < delta then
+            return nil, "sin espacio en el banco"
+        end
+        -- BuckMe reports the amount booked. Reading again on the same tick
+        -- can return the previous balance, even after a successful operation.
+        local amount, why = pay.amount(delta < 0 and "BANK_DEBIT" or "BANK_CREDIT", "i64->i64", math.abs(delta))
+        if amount == math.abs(delta) then return expected end
+        if amount and amount > 0 then pay.blocked = true end
+        return nil, why or ("importe recibido " .. tostring(amount))
+    end
+    if expected > 999999999 then return nil, "límite de saldo" end
+    local after, why = pay.amount("ADD_CASH", "u32,i64->i64", method == "cash" and WALLET or BANK, delta)
+    if after == expected then return after end
+    if after and after ~= before then pay.blocked = true end
+    return nil, why or ("saldo inesperado " .. tostring(after))
+end
+function pay.allowed()
+    if pendingGang ~= "" then return false, "Falta el módulo de bandas" end
+    if pay.blocked then return false, "Pago parcial. Revisa la partida y vise.log" end
+    if not story.settled or story.dirty or story.readFailed or story.why == "not_read" then
+        return false, "Guardado pendiente"
+    end
+    return true
 end
 
 local function phoneOpen()
@@ -904,18 +951,25 @@ end
 ---------------------------------------------------------------- what you own (story save)
 
 -- If the port lacks npc_director, do not erase an existing takeover on save.
-local pendingGang = ""
-local function encodeOwn()
+local function encodeOwn(extra)
     local ids = {}
     for id in pairs(own) do table.insert(ids, id) end
+    if extra then table.insert(ids, extra.id) end
     table.sort(ids)
     local parts = {}
     for i, id in ipairs(ids) do parts[i] = tostring(id) end
     local g = {}
-    for _, id in ipairs(ids) do
-        if (got[id] or 0) > 0 then table.insert(g, id .. ":" .. math.floor(got[id])) end
+    local nextIncome = {}
+    if extra then
+        for _, p in ipairs(props) do
+            if own[p.id] or p == extra then nextIncome[p.id] = rentOf(p) end
+        end
     end
-    return "v=2;own=" .. table.concat(parts, ",") .. ";day=" .. tostring(ownDay or "") .. ";got=" .. table.concat(g, ",")
+    for _, id in ipairs(ids) do
+        local amount = (got[id] or 0) + (nextIncome[id] or 0)
+        if amount > 0 then table.insert(g, id .. ":" .. math.floor(amount)) end
+    end
+    return "v=2;own=" .. table.concat(parts, ",") .. ";day=" .. tostring(extra and 31 or ownDay or "") .. ";got=" .. table.concat(g, ",")
         .. ";gang=" .. (GG and GG.encode() or pendingGang)
 end
 
@@ -956,31 +1010,27 @@ end
 
 local function storySync()
     local g = vise.gameui
-    if type(g) ~= "table" or type(g.save_get) ~= "function" then
+    if not has(g,"save_get") or not has(g,"save_set") then
         if story.ok == nil then
-            story.ok, story.why, story.settled = false, "vise.gameui.save_get missing", true
+            story.ok, story.why, story.settled = false, "vise.gameui.save_get/save_set missing", true
             decodeOwn(vise.storage.get("own_backup"))
             log("story save not available (" .. story.why .. "); using the script's own copy: " .. encodeOwn())
         end
         return
     end
     local ok, gen, payload, why = pcall(g.save_get, SAVE_NAME)
-    if not ok or type(gen) ~= "number" then
-        if story.ok == nil then
-            story.ok, story.why, story.settled = false, tostring(ok and payload or gen), true
-            decodeOwn(vise.storage.get("own_backup"))
-            log("story save not available (" .. story.why .. "); using the script's own copy: " .. encodeOwn())
-        end
+    story.readFailed = not ok or type(gen) ~= "number" or why == "not_read"
+    if story.readFailed then
+        if RP then RP.ask = nil end
+        if not story.warned then log("LP050 esperando lectura de partida") story.warned = true end
         return
     end
     if gen ~= story.gen then
+        pay.blocked = false
+        if RP then RP.ask = nil end
         story.gen, story.why, story.settled, story.dirty = gen, why, true, false
-        story.ok = why ~= "not_read"
-        if why == "not_read" then
-            decodeOwn(vise.storage.get("own_backup"))
-        else
-            decodeOwn(payload)
-        end
+        story.ok = true
+        decodeOwn(payload)
         S.dayCand, S.dayCandN = nil, 0
         blips.dirty = true
         pr.forId = nil
@@ -1127,34 +1177,34 @@ local function buyText(p)
     return string.format("BUY %s (%s)", string.upper(pname(p)), money(priceOf(p)))
 end
 
-local function buy(p)
-    if pendingGang ~= "" then tell("Solo consulta. Falta el módulo de bandas.",6) return end
-    local ty = { price = priceOf(p), rent = rentOf(p) }
-    local bal, why = bankAdd(0)
-    if not bal then
-        tell("Not bought: couldn't read your bank (" .. tostring(why) .. "). Send me vise.log.", 8)
+local function buy(p, method)
+    local allowed, reason = pay.allowed()
+    if not allowed then tell(reason,6) return end
+    if not pay.names[method] or not S.pos or own[p.id] or findProp(p.id) ~= p then return end
+    local dx, dy = p.x - S.pos.x, p.y - S.pos.y
+    if dx*dx + dy*dy > BUY_NEAR*BUY_NEAR then return end
+    local price = priceOf(p)
+    if price <= 0 or price % 1 ~= 0 then return end
+    -- Simulate one collection as well, without touching the actual save.
+    if #encodeOwn(p) > 4096 then
+        tell("Compra cancelada. No queda espacio para guardar la próxima renta.",8)
         return
     end
-    if bal < ty.price then
-        tell(string.format("Compra fallida: %s cuesta %s y tienes %s.", pname(p), money(ty.price), money(bal)), 8)
+    local bal = pay.balance(method)
+    S[method] = bal
+    if not bal then tell(pay.names[method] .. " no disponible.",6) return end
+    if bal < price then tell("Te faltan " .. money(price-bal) .. " en " .. pay.names[method],6) return end
+    local after, why = pay.change(method, bal, -price)
+    if not after then
+        log("LP050 error de pago " .. method .. " " .. tostring(why))
+        tell(pay.blocked and "Pago parcial. Revisa la partida y vise.log." or "Pago rechazado. Comprueba el saldo.",8)
         return
     end
-    local after, why2 = bankAdd(-ty.price)
-    log(string.format("buying %s: bank %s -> %s %s", pname(p), money(bal), tostring(after), tostring(why2 or "")))
-    if not after or after ~= bal - ty.price then
-        if after and after < bal then
-            log("money did go down, so it counts as bought")
-        else
-            tell("Not bought: paying didn't work (" .. tostring(why2 or after) .. "). Send me vise.log.", 8)
-            return
-        end
-    end
-    S.bank = after
+    S[method] = after
     own[p.id] = true
     saveOwn("bought " .. pname(p))
     blips.dirty = true
-    tell(string.format("Has comprado %s por %s. Cobras %s cada medianoche.",
-        pname(p), money(ty.price), money(ty.rent)), 10)
+    tell(string.format("%s es tuyo. %s: -%s. Saldo: %s.",pname(p),pay.names[method],money(price),money(after)),7)
 end
 
 ---------------------------------------------------------------- rent
@@ -1174,13 +1224,15 @@ end
 local SELL_SHARE = 0.5
 local function sellValue(p) return math.floor(priceOf(p) * SELL_SHARE) end
 local function sell(p)
-    if pendingGang ~= "" then tell("Solo consulta. Falta el módulo de bandas.",6) return false end
+    local allowed, reason = pay.allowed()
+    if not allowed then tell(reason,6) return false end
     if not own[p.id] then return false end
     local v = sellValue(p)
-    local bal = bankAdd(0)
-    local after, why = bankAdd(v)
+    local bal = pay.balance("bank")
+    local after, why = pay.change("bank", bal, v)
     if not after then
-        tell("Not sold: paying you didn't work (" .. tostring(why) .. "). Send me vise.log.", 8)
+        log("LP050 venta " .. tostring(why))
+        tell("Venta cancelada. Comprueba el banco.", 8)
         return false
     end
     log(string.format("sold %s for %s: bank %s -> %s (it had paid %s in rent)", pname(p), money(v),
@@ -1206,7 +1258,7 @@ local function dropPin(r)
             local _,why = call("MAP::REMOVE_BLIP","buf->",b)
             if why then error(why) end
         end)
-        if not ok then log("LP043 error retirando pin " .. tostring(err)) end
+        if not ok then log("LP050 error retirando pin " .. tostring(err)) end
     end
     if r.label then
         local g = vise.gameui
@@ -1224,7 +1276,7 @@ end
 local function pinFor(r)
     if r.pin then return true end
     if not has(buffer,"create") or not has(buffer,"writei32") then
-        log("LP043 sin soporte para retirar un pin temporal")
+        log("LP050 sin soporte para retirar un pin temporal")
         return false
     end
     local gm = vise.gameui and vise.gameui.map
@@ -1235,7 +1287,7 @@ local function pinFor(r)
     local p = r.p
     local id,err = call("MAP::BLIP_ADD_FOR_COORDS","u32,v3->i32",nav.style,p.x,p.y,p.z or 0)
     if type(id) ~= "number" or id == 0 or id == -1 then
-        log("LP043 pin no disponible " .. tostring(err or id))
+        log("LP050 pin no disponible " .. tostring(err or id))
         return false
     end
     r.pin = id
@@ -1264,7 +1316,7 @@ end
 local function setState(r,state,why)
     if state == r.state then return end
     r.state,r.since = state,S.t
-    log("LP043 GPS id=" .. r.p.id .. " estado=" .. state .. " " .. tostring(why))
+    log("LP050 GPS id=" .. r.p.id .. " estado=" .. state .. " " .. tostring(why))
 end
 
 local function issue(r)
@@ -1304,7 +1356,7 @@ function nav.step()
     end
     if r.state=="ok" then
         -- The map changed or the player cancelled it. Never reassert it.
-        log("LP043 GPS finalizado " .. why)
+        log("LP050 GPS finalizado " .. why)
         nav.clear()
         return
     end
@@ -1317,7 +1369,7 @@ function nav.step()
     -- after putting it away, only if the map has remained inactive.
     if r.retry and status=="off" and not S.out and S.t-r.start <= 12 then
         r.retry = false
-        log("LP043 GPS reintento al guardar el movil")
+        log("LP050 GPS reintento al guardar el movil")
         issue(r)
     end
 end
@@ -1329,7 +1381,7 @@ local function waypoint(p,source)
     nav.clear()
     local r = {p=p,owner=own,start=S.t,retry=S.out==true}
     nav.current = r
-    log("LP043 marcar id=" .. p.id .. " entrada=" .. tostring(source) .. " negocio=" .. pname(p))
+    log("LP050 marcar id=" .. p.id .. " entrada=" .. tostring(source) .. " negocio=" .. pname(p))
     issue(r)
     nav.step()
     return r.state=="ok"
@@ -1341,13 +1393,18 @@ local function payRent(d)
     ownDay = d
     S.dayCand, S.dayCandN = nil, 0
     if total > 0 then
-        local before = bankAdd(0)
-        local after, why = bankAdd(total)
+        local before = pay.balance("bank")
+        local after, why = pay.change("bank", before, total)
         if not after then
             ownDay = old -- try again next second
-            tell("Rent day: paying the rent failed (" .. tostring(why) .. "). Send me vise.log.", 8)
+            if not S.rentWaiting then
+                S.rentWaiting = true
+                log("LP050 rentas " .. tostring(why))
+                tell("Cobro pendiente. Comprueba el banco.",8)
+            end
             return
         end
+        S.rentWaiting = false
         S.bank = after
         for _, p in ipairs(props) do
             if own[p.id] and not ctx.pastDue(p) then got[p.id] = (got[p.id] or 0) + rentOf(p) end
@@ -1367,7 +1424,7 @@ local function payRent(d)
 end
 
 local function rentStep()
-    if not story.settled or pendingGang ~= "" then return end
+    if not pay.allowed() then return end
     local d = call("CLOCK::GET_CLOCK_DAY_OF_MONTH", "->i32")
     if type(d) ~= "number" or d < 1 or d > 31 then return end
     if ownDay == nil then
@@ -1583,6 +1640,20 @@ end
 local function phoneStep(out)
     phone.justOpened = false
     local g = vise.gameui
+    -- Runners without the phone API can still draw the same pages via HUD.
+    phone.hudOnly = not has(g and g.phone,"is_open") or phone.stateError == true
+    if phone.hudOnly then
+        if not caps.hud then phone.open = false return end
+        if phone.open and (input.just_pressed("F7") or (not RP.detail and
+            (input.just_pressed("BACKSPACE") or input.pad_just_pressed("B")))) then
+            phone.open = false
+        elseif not phone.open and input.just_pressed("F7") then
+            phone.open, phone.justOpened, phone.started = true, true, S.t
+            phone.render, S.hudAt = nil, nil
+        end
+        phone.mode = 1
+        return
+    end
     if not out then phone.open = false end
     if not g or type(g.phone) ~= "table" then return end
     if not phone.id and not phone.stopRegister and S.t >= (phone.retryAt or 0) then
@@ -1633,22 +1704,6 @@ local function phoneStep(out)
     end
 end
 
--- What the app can sell right now: properties for sale within BUY_NEAR across the ground, nearest first.
-local function buyList()
-    local list = {}
-    if S.pos == nil then return list end
-    for _, p in ipairs(props) do
-        if not own[p.id] then
-            local dx, dy = p.x - S.pos.x, p.y - S.pos.y
-            local dist = math.sqrt(dx * dx + dy * dy)
-            if dist <= BUY_NEAR then table.insert(list, { p = p, d = dist }) end
-        end
-    end
-    table.sort(list, function(a, b) return a.d < b.d end)
-    while #list > 6 do table.remove(list) end
-    return list
-end
-
 -- Sample app input before masking the stock phone buttons.
 phone.CTL_NAMES = { "INPUT_CELLPHONE_UP", "INPUT_CELLPHONE_DOWN", "INPUT_CELLPHONE_SELECT",
     "INPUT_CELLPHONE_SCROLL_FORWARD", "INPUT_CELLPHONE_SCROLL_BACKWARD", "INPUT_FRONTEND_UP", "INPUT_FRONTEND_DOWN",
@@ -1679,6 +1734,7 @@ local function samplePhone()
     local prime = phone.justOpened
     local padDown = vise.input and vise.input.pad_is_down
     local letter = edge("kx",input.just_pressed,input.is_down,"X",prime)
+    local payment = edge("kp",input.just_pressed,input.is_down,"P",prime)
     local enter = edge("ke",input.just_pressed,input.is_down,"RETURN",prime)
     local square = edge("px",input.pad_just_pressed,padDown,"X",prime)
     local cross = edge("pa",input.pad_just_pressed,padDown,"A",prime)
@@ -1687,13 +1743,14 @@ local function samplePhone()
     if prime then
         local f = vise.input and vise.input.pad_connected
         local ok,v = pcall(f)
-        log("LP043 entrada lista mando=" .. (ok and tostring(v) or "desconocido"))
+        log("LP050 entrada lista mando=" .. (ok and tostring(v) or "desconocido"))
         return
     end
-    if letter then phone.action = "teclado-X"
+    if payment then phone.action = "pago"
+    elseif letter then phone.action = "teclado-X"
+    elseif cross or psCross then phone.action = "A/Cross"
     elseif enter then phone.action = "Enter"
     elseif square or psSquare then phone.action = "X/Square"
-    elseif cross or psCross then phone.action = "A/Cross"
     elseif RP and RP.mapInput and RP.mapInput() then
         -- Read only the accept/option actions relevant to a visible offer.
         for _,i in ipairs(phone.mapInputs) do
@@ -1743,93 +1800,6 @@ local function appControlsOff()
     end
 end
 
-local function appBuyStep()
-    if not phone.open then
-        S.buyList, S.sel, S.buyAsk = nil, 1, nil
-        return
-    end
-    local list = buyList()
-    S.buyList = list
-    S.sel = math.clamp(S.sel or 1, 1, math.max(1, #list))
-    if #list == 0 then S.buyAsk = nil return end
-    local ud = (input.just_pressed("DOWN") or input.pad_just_pressed("DPAD_DOWN")) and 1
-        or ((input.just_pressed("UP") or input.pad_just_pressed("DPAD_UP")) and -1 or 0)
-    if ud ~= 0 then
-        S.sel = (S.sel - 1 + ud) % #list + 1
-        S.buyAsk = nil
-    end
-    local p = list[S.sel].p
-    if input.just_pressed("RETURN") or input.pad_just_pressed("X") then
-        if S.buyAsk and S.buyAsk.id == p.id and S.t < S.buyAsk.untilT then
-            S.buyAsk = nil
-            buy(p)
-        else
-            S.buyAsk = { id = p.id, untilT = S.t + CONFIRM_SECONDS }
-            tell(string.format("%s (%s): %s, ingresos %s al dia. Pulsa Enter / X otra vez para comprar.", pname(p),
-                about(p), money(priceOf(p)), money(rentOf(p))), CONFIRM_SECONDS)
-        end
-    end
-    if S.buyAsk and S.t >= S.buyAsk.untilT then S.buyAsk = nil end
-end
-
-local function cardLines()
-    local total, n = rentTotal()
-    local lines = {
-        { "PROPIEDADES", 1, 0.85, 0.2 },
-        { string.format("Banco: %s", S.bank and money(S.bank) or "?"), 1, 1, 1 },
-        { string.format("Propiedades: %d. Ingresos: %s al dia.", n, money(total)), 1, 1, 1 },
-        { "Cobras a medianoche (hora del juego).", 0.7, 0.75, 0.8 },
-        { "", 1, 1, 1 },
-    }
-    local shown = 0
-    for _, p in ipairs(props) do
-        if own[p.id] then
-            if shown >= 8 then
-                table.insert(lines, { string.format("... y %d mas", n - shown), 0.7, 0.75, 0.8 })
-                break
-            end
-            table.insert(lines, { string.format("%s: %s al dia", pname(p), money(rentOf(p))), 0.45, 0.7, 1 })
-            shown += 1
-        end
-    end
-    table.insert(lines, { "", 1, 1, 1 })
-    local list = S.buyList or {}
-    if #list > 0 then
-        table.insert(lines, { "En venta aqui:", 1, 0.85, 0.2 })
-        for k, e in ipairs(list) do
-            local p = e.p
-            local picked = k == (S.sel or 1)
-            local asked = picked and S.buyAsk ~= nil and S.buyAsk.id == p.id
-            table.insert(lines, { string.format("%s%s, %s", picked and "> " or "   ", pname(p), money(priceOf(p))),
-                picked and 1 or 0.45, 1, picked and 0.4 or 0.55 })
-            if picked then
-                table.insert(lines, { string.format("   %s, ingresos %s al dia", about(p), money(rentOf(p))), 0.7, 0.75, 0.8 })
-            end
-            if asked then table.insert(lines, { "   Pulsa Enter / X otra vez para comprar", 1, 0.85, 0.2 }) end
-        end
-        table.insert(lines, { "Arriba / Abajo: elegir Enter / X: comprar (dos veces)", 0.7, 0.75, 0.8 })
-    elseif S.pos then
-        local near = {}
-        for _, p in ipairs(props) do
-            if not own[p.id] then
-                local dx, dy = p.x - S.pos.x, p.y - S.pos.y
-                table.insert(near, { p = p, d = math.sqrt(dx * dx + dy * dy) })
-            end
-        end
-        table.sort(near, function(a, b) return a.d < b.d end)
-        table.insert(lines, { string.format("Nada en venta a menos de %d m. Cerca:", BUY_NEAR), 1, 0.85, 0.2 })
-        for k = 1, math.min(4, #near) do
-            local p, dist = near[k].p, near[k].d
-            table.insert(lines, { string.format("%s, %s", pname(p), money(priceOf(p))), 0.45, 1, 0.55 })
-            table.insert(lines, { string.format("   %s, %s", about(p),
-                dist < 1000 and string.format("%.0f m", dist) or string.format("%.1f km", dist / 1000)), 0.7, 0.75, 0.8 })
-        end
-        table.insert(lines, { "Acercate y abre la app para comprar.", 0.7, 0.75, 0.8 })
-    end
-    table.insert(lines, { "B / Retroceso: cerrar", 0.7, 0.75, 0.8 })
-    return lines
-end
-
 ---------------------------------------------------------------- main
 
 loadProps()
@@ -1839,12 +1809,12 @@ do
     RP = (okR and type(mod) == "table") and mod or nil
     log("phone pages (lib\\rent_phone.luau): " .. (RP and "loaded" or ("FAILED " .. tostring(mod))))
 end
-if not RP or type(RP.compact) ~= "function" or RP.build ~= "LP043" then
-    log("LP043 falta lib/rent_phone.luau 0.4.3. Copia juntos los scripts de la misma version.")
+if not RP or type(RP.compact) ~= "function" or RP.build ~= "LP050" then
+    log("LP050 falta lib/rent_phone.luau 0.5.0. Copia juntos los scripts de la misma version.")
     return
 end
 ctx = { call = call, log = log, input = input, S = S, props = props, own = own, money = money, pname = pname, about = about,
-    priceOf = priceOf, rentOf = rentOf, rentTotal = rentTotal, sellValue = sellValue, sell = sell, buy = buy,
+    pay = pay, priceOf = priceOf, rentOf = rentOf, rentTotal = rentTotal, sellValue = sellValue, sell = sell, buy = buy,
     waypoint = waypoint, nav = nav, phone = phone, findProp = findProp, BUY_NEAR = BUY_NEAR, CONFIRM = CONFIRM_SECONDS, addr = addrOf,
     got = function(id) return got[id] or 0 end,
     ownCount = function() local n = 0 for _ in pairs(own) do n += 1 end return n end }
@@ -1936,7 +1906,7 @@ if not GG then log("LP04 bandas inactivas. Revisar lib/npc_director.luau y rent_
 -- near its 8 MB budget, 16:43). A house marked later loads it again for a moment.
 ST.state = "start" -- addresses are worked out over the first ticks (streetsStep)
 
-log(string.format("LP04 Leonida Properties 0.4.3 loaded: %d properties (%d of them the game's own shops)", #props, #SHOPS))
+log(string.format("LP04 Leonida Properties 0.5.0 loaded: %d properties (%d of them the game's own shops)", #props, #SHOPS))
 
 vise.on_tick(function(dt)
     S.t += (dt or 0)
@@ -1945,27 +1915,22 @@ vise.on_tick(function(dt)
     if S.t < START_DELAY then return end
     local fadedIn = call("CAMERA::IS_SCREEN_FADED_IN", "->b")
     S.faded = fadedIn == false
-    if S.faded then return end
+    if S.faded then RP.ask = nil return end
 
     if not S.ready then
-        if S.t < (S.nextBankProbe or 0) then return end
-        S.nextBankProbe = S.t + 1
-        local b, why = bankAdd(0)
-        if not b then
-            if not S.notReadyLogged then
-                S.notReadyLogged = true
-                log("LP04 esperando banco: " .. tostring(why))
-            end
-            return
-        end
-        S.ready, S.bank = true, b
-        log(string.format("ready: bank %s, %d properties marked, you own %s", money(b), #props, encodeOwn()))
+        pay.buck = pay.resolves("BANK_DEBIT") and pay.resolves("BANK_CREDIT")
+            and pay.resolves("GET_BANK_BALANCE") and pay.resolves("BANK_ROOM")
+        pay.refresh()
+        S.ready = true
+        log("LP050 banco=" .. (pay.buck and "BuckMe" or "ADD_CASH") ..
+            " saldo=" .. tostring(S.bank ~= nil) .. " efectivo=" .. tostring(S.cash ~= nil))
     end
 
     local ped = call("PLAYER::PLAYER_PED_ID", "->h")
+    S.pos = nil
     if ped then
         local x, y, z = call("ENTITY::GET_ENTITY_COORDS", "h,b->v3", ped, false)
-        if type(x) == "number" then S.pos = { x = x, y = y, z = z } end
+        if type(x) == "number" and type(y) == "number" and type(z) == "number" then S.pos = { x = x, y = y, z = z } end
     end
     S.near, S.nearDist = nearest()
     local out = phoneOpen()
@@ -1974,7 +1939,7 @@ vise.on_tick(function(dt)
         local ok,err = pcall(nav.step)
         if not ok then
             nav.clear()
-            log("LP043 error GPS " .. tostring(err))
+            log("LP050 error GPS " .. tostring(err))
         end
     end
 
@@ -2000,14 +1965,14 @@ vise.on_tick(function(dt)
         S.nextSecond = S.t + 1
         local okR, errR = pcall(rentStep)
         if not okR then log("rent error: " .. tostring(errR)) end
-        if story.dirty then
+        if story.dirty and not story.readFailed then
             local ok = storyWrite()
             if ok then
                 story.dirty = false
                 log("story save set (retry): " .. encodeOwn())
             end
         end
-        if phone.open then S.bank = bankAdd(0) or S.bank end
+        if phone.open then pay.refresh() end
     end
 
     if blips.dirty then
@@ -2017,6 +1982,7 @@ vise.on_tick(function(dt)
     end
 
     local okP, errP = pcall(phoneStep, out)
+    if phone.justOpened then pay.refresh() end
     if not okP then phone.open = false end
     if not okP and not S.phoneErr then
         S.phoneErr = true
@@ -2031,7 +1997,7 @@ vise.on_tick(function(dt)
     local okSt, eSt = pcall(streetsStep)
     if not okSt and not S.stErr then S.stErr = true log("streets error: " .. tostring(eSt)) end
     pcall(testGiftStep)
-    if GG then
+    if GG and not story.readFailed then
         local okG, eG = pcall(GG.step, ctx, dt)
         if not okG and not S.gangErr then S.gangErr = true log("gangs error: " .. tostring(eG)) end
     end
@@ -2039,7 +2005,7 @@ vise.on_tick(function(dt)
     if RP and RP.compact then
         if not phone.open then
             RP.detail, RP.ask, phone.render, S.hudAt = nil, nil, nil, nil
-        elseif not phone.justOpened and input.just_pressed("F7") and caps.hud then
+        elseif not phone.justOpened and not phone.hudOnly and input.just_pressed("F7") and caps.hud then
             phone.mode = 1 - phone.mode
             phone.started, S.hudAt, RP.ask, phone.render = S.t, nil, nil, nil
         elseif not phone.justOpened and ((phone.render == "PHONE" and RP.live) or
@@ -2054,6 +2020,10 @@ vise.on_tick(function(dt)
             if not S.drawErr then S.drawErr=true log("LP04 error: "..tostring(errD)) end
         end
         if phone.open then
+            if phone.mode == 0 and not RP.live and caps.hud and S.t - phone.started > 3 then
+                phone.mode, RP.ask, S.hudAt = 1, nil, nil
+                log("LP050 pantalla no disponible. Vista compacta.")
+            end
             local render = RP.live and "PHONE" or "WAIT"
             if phone.mode == 1 then
                 render = "HUD"
@@ -2068,10 +2038,6 @@ vise.on_tick(function(dt)
                 log("LP04 vista="..render)
             end
         end
-    else
-        local okB, errB = pcall(appBuyStep)
-        if not okB and not S.buyErr then S.buyErr = true log("app buy error: " .. tostring(errB)) end
-        if phone.open then S.card = cardLines() end
     end
 
     -- messages in the game's bold font, big in the middle; the "is yours" line smaller, lower down

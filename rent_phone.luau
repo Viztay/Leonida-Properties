@@ -1,10 +1,10 @@
--- Leonida Properties UI 0.4.3 (Viztay), compatible with LP04. Base: Rent Mod by extralifemike.
+-- Leonida Properties UI 0.5.0 (Viztay), compatible with LP04. Base: Rent Mod by extralifemike.
 -- rent_mod.luau loads this with require() and hands it a context table (ctx) with its data and actions.
 --
 -- Phone pages:
 --   1 Mine      owned portfolio, or nearby listings until the first purchase.
 --               A listing detail can only place a waypoint. Only an owned detail may start a sale.
---   2 Here      the property you are standing at: price, where it is, rent; X buys it (bank only, press twice).
+--   2 Here      P / A / Cross selects a payment method, Enter / X / Square confirms twice.
 --   3 For Sale  properties for sale, nearest first; X puts a map waypoint on it.
 -- Left / Right: page. Up / Down: pick. Enter / X: open, buy, sell, waypoint. B / Backspace: back, or close.
 --
@@ -14,7 +14,7 @@
 -- (GRAPHICS::_DRAW_SCRIPT_SPRITE_WITH_UV with HUD::SET_TEXT_RENDER_ID). Prefer lp03_font.png, fall back
 -- to vise.gameui.game_atlas. The optional compact F7 view remains available through the LP04 core.
 
-local M = {build = "LP043"}
+local M = {build = "LP050", method = "bank"}
 
 M.page, M.detail, M.ask = 1, nil, nil
 M.sel = { 1, 1, 1 }
@@ -402,8 +402,17 @@ local function mark(p)
 end
 
 local function shortfall(p)
-    if type(C.S.bank) ~= "number" then return nil end
-    return math.max(0, C.priceOf(p) - C.S.bank)
+    local balance = C.S[M.method]
+    if type(balance) ~= "number" then return nil end
+    return math.max(0, C.priceOf(p) - balance)
+end
+
+local function investment(p)
+    local price, got = C.priceOf(p), C.got(p.id)
+    local ratio = math.min(1,got / math.max(1,price))
+    if got >= price then return "Beneficio en rentas",C.money(got-price),ratio end
+    local days = math.ceil((price-got) / math.max(1,C.rentOf(p)))
+    return string.format("Recuperado %d%%", math.floor(100*ratio)), days .. (days == 1 and " cobro más" or " cobros más"),ratio
 end
 
 local function closeDetail()
@@ -413,11 +422,12 @@ end
 function M.input(ctx)
     C = ctx
     local action = C.phone.action
+    if action == "pago" and (M.page ~= 2 or M.detail) then return false end
     local ok = action ~= nil
     -- Only the original two actions can confirm purchases/sales.
     local financial = action == "Enter" or action == "X/Square"
     if ok then
-        C.log("LP043 boton=" .. action .. " pagina=" .. M.page ..
+        C.log("LP050 boton=" .. action .. " pagina=" .. M.page ..
             " ficha=" .. tostring(M.detail or "-"))
     end
     local back = pressed("BACKSPACE", "B")
@@ -468,7 +478,8 @@ function M.input(ctx)
     end
     M.sel[M.page] = i
     local p = list[i].p
-    if M.ask and (M.ask.id ~= p.id or #L.here == 0) then M.ask = nil end
+    if M.ask and (M.ask.id ~= p.id or #L.here == 0 or M.ask.method ~= M.method
+        or M.ask.price ~= C.priceOf(p) or shortfall(p) ~= 0 or not C.pay.allowed()) then M.ask = nil end
     if not ok then return false end
     if M.page == 1 then
         if L.discover and action == "teclado-X" then
@@ -481,22 +492,27 @@ function M.input(ctx)
     elseif not previous or previous.p.id ~= p.id or routeOnly ~= (#L.here == 0) then
         M.ask = nil
     elseif #L.here == 0 then
-        mark(p)
+        if action ~= "pago" then mark(p) end
+    elseif (action == "pago" or action == "A/Cross") and not C.own[p.id] then
+        M.ask = nil
+        M.method = M.method == "bank" and "cash" or "bank"
+        C.pay.refresh()
     elseif not financial then
         M.ask = nil
         if action == "teclado-X" and not C.own[p.id] then mark(p) end
-    elseif C.own[p.id] or (dist(p) or math.huge) > C.BUY_NEAR or shortfall(p) ~= 0 then
+    elseif C.own[p.id] or (dist(p) or math.huge) > C.BUY_NEAR or shortfall(p) ~= 0 or not C.pay.allowed() then
         M.ask = nil
     elseif M.ask and M.ask.what == "buy" and M.ask.id == p.id then
         M.ask = nil
-        C.buy(p)
+        C.buy(p,M.method)
         if C.own[p.id] then
             M.sel[1] = 1
             if status(p) then C.nav.clear() end
             cache.at = -1
         end
     else
-        M.ask = {what="buy", id=p.id, owner=C.own, untilT=C.S.t+C.CONFIRM}
+        M.ask = {what="buy", id=p.id, owner=C.own, method=M.method,
+            price=C.priceOf(p), untilT=C.S.t+C.CONFIRM}
     end
     return false
 end
@@ -507,7 +523,8 @@ local function header()
     rect(0, 0, CW, 96, PANEL, 1)
     font(28, "bold")
     text(24, 22, "Propiedades", WHITE)
-    local bank = C.S.bank and ("Banco " .. C.money(C.S.bank)) or ""
+    local method = M.page == 2 and M.method or "bank"
+    local bank = C.pay.names[method] .. " " .. (C.S[method] and C.money(C.S[method]) or "--")
     font(18)
     if tw(bank) > CW - 235 then font(15) end
     textR(CW - 24, 30, bank, GREEN)
@@ -655,6 +672,11 @@ local function mineDetail()
     kv(y, "Total cobrado", C.money(C.got(p.id)), GREEN); y += 48
     kv(y, "Venta (50%)", C.money(C.sellValue(p)), GOLD); y += 48
     kv(y, "Distancia", distText(dist(p))); y += 48
+    local label,value,ratio = investment(p)
+    kv(y,label,value,ratio == 1 and GREEN or GOLD)
+    rect(32,y+35,CW-64,5,PANEL2,1)
+    if ratio > 0 then rect(32,y+35,(CW-64)*ratio,5,ratio == 1 and GREEN or GOLD,1) end
+    y += 54
     if due then
         font(18, "bold")
         textC(0, CW, y + 8, "IMPAGO: ocupada por una banda", RED)
@@ -665,6 +687,24 @@ local function mineDetail()
     font(22, "bold")
     textC(32, CW - 64, CH - 122, asking and "Confirmar venta" or ("Vender por " .. C.money(C.sellValue(p))), WHITE)
     footer("Enter / X del mando: vender dos veces    B: volver")
+end
+
+local function paymentPicker()
+    font(16,"bold")
+    text(32,535,"FORMA DE PAGO",MUTED)
+    textR(CW-32,535,"P / A / Cruz para cambiar",GOLD)
+    local w = (CW-76)/2
+    for i, method in ipairs({"bank","cash"}) do
+        local x = 32 + (i-1)*(w+12)
+        local selected = M.method == method
+        local amount = C.S[method]
+        rect(x,565,w,88,selected and PANEL2 or PANEL,1)
+        if selected then rect(x,565,w,4,GOLD,1) end
+        font(18,"bold")
+        text(x+14,581,(selected and "> " or "") .. C.pay.names[method],selected and GOLD or MUTED)
+        font(21,"bold")
+        text(x+14,614,amount and C.money(amount) or "No disponible",amount and WHITE or MUTED)
+    end
 end
 
 -- The same fact sheet appears from a listing and in Here. Listings
@@ -696,12 +736,14 @@ local function offer(p,d,preview,count)
     kv(y,"Amortización",string.format("%d días de juego",math.ceil(C.priceOf(p)/math.max(1,C.rentOf(p))))); y += 48
     kv(y,"Dirección",C.addr(p) or "Sin calle cercana"); y += 48
     kv(y,"Distancia",distText(d)); y += 48
-    if not yours then
-        if missing == nil then kv(y,"Saldo","Consultando...",MUTED)
-        elseif missing > 0 then kv(y,"Te faltan",C.money(missing),GOLD)
-        else kv(y,"Saldo tras la compra",C.money(C.S.bank-C.priceOf(p)),GREEN) end
-    end
     local route = preview or far
+    local allowed, reason = C.pay.allowed()
+    if not yours and not route then
+        paymentPicker()
+        if missing == nil then kv(y,"Saldo","No disponible",MUTED)
+        elseif missing > 0 then kv(y,"Te faltan",C.money(missing),GOLD)
+        else kv(y,"Saldo tras la compra",C.money(C.S[M.method]-C.priceOf(p)),GREEN) end
+    end
     local asking = M.ask and M.ask.what == "buy" and M.ask.id == p.id
     local button, hint, tint = "", "Izq / Der: páginas    B: salir", WHITE
     if yours then
@@ -712,12 +754,18 @@ local function offer(p,d,preview,count)
         textC(0,CW,568,fit(guide,CW-48),MUTED)
         button,tint = routeButton(p)
         hint = preview and "Enter / X / A: marcar    B / Retroceso: volver" or "Enter / X / A: marcar    B: salir"
+    elseif not allowed then
+        button,tint = reason,RED
     elseif missing == nil or missing > 0 then
-        button = missing == nil and "Consultando saldo..." or "Saldo insuficiente"
+        button = missing == nil and C.pay.names[M.method] .. " no disponible" or "Saldo insuficiente"
         tint = GOLD
     else
-        button = asking and "Confirmar compra por " .. price or "Comprar por " .. price
-        hint = asking and "Enter / X del mando: confirmar    B: salir" or "Enter / X del mando: comprar dos veces    B: salir"
+        button = (asking and "Confirmar" or "Comprar") .. " / " .. C.pay.names[M.method] .. " / " .. price
+        hint = asking and "Enter / X / Cuadrado para confirmar" or "Pulsa dos veces Enter / X / Cuadrado"
+        if asking then
+            font(17,"bold")
+            textC(0,CW,679,"Confirma en " .. math.max(0,math.ceil(M.ask.untilT-C.S.t)) .. " s",GOLD)
+        end
     end
     rect(32,CH-140,CW-64,64,asking and ORANGE or PANEL2,1)
     font(22,"bold")
@@ -777,7 +825,7 @@ function M.compact(ctx)
     local list = currentList(L)
     local k = math.clamp(M.sel[M.page],1,math.max(1,#list))
     local p = M.detail and C.findProp(M.detail) or (list[k] and list[k].p)
-    add("PROPIEDADES   " .. C.money(C.S.bank or 0),GOLD)
+    add("PROPIEDADES   Banco " .. (C.S.bank and C.money(C.S.bank) or "--"),GOLD)
     if M.page == 1 and not M.detail then
         add(string.format("Negocios: %d de %d",L.purchased,L.shops),WHITE)
         if L.bytes >= 3481 then add("Poco espacio para guardar cobros",GOLD) end
@@ -794,6 +842,8 @@ function M.compact(ctx)
         elseif M.detail then
             add(C.addr(p) or "Sin dirección")
             add("Cobrado " .. C.money(C.got(p.id)))
+            local label,value = investment(p)
+            add(label .. " / " .. value,GREEN)
             add("Venta " .. C.money(C.sellValue(p)))
             add(M.ask and "Enter / X mando Confirmar venta" or "Enter / X mando Vender",GOLD)
         elseif M.page == 1 then add(L.discover and (gpsText[status(p)] or "En venta cerca de ti / Enter Ver ficha") or "Enter Ver detalles",GOLD)
@@ -801,9 +851,18 @@ function M.compact(ctx)
             local missing = shortfall(p)
             if C.own[p.id] then add("Ya es tuya",GREEN)
             elseif #L.here == 0 then add(gpsText[status(p)] or "Enter / X / A Marcar destino",colorOf(status(p)))
-            elseif missing == nil then add("Consultando saldo...",MUTED)
-            elseif missing > 0 then add("Te faltan " .. C.money(missing),GOLD)
-            else add(M.ask and "Enter / X mando Confirmar compra" or "Enter / X mando Comprar",GOLD) end
+            else
+                local allowed, reason = C.pay.allowed()
+                add("Efectivo " .. (C.S.cash and C.money(C.S.cash) or "--"))
+                add("P / A / Cruz    > " .. C.pay.names[M.method],GOLD)
+                if not allowed then add(reason,RED)
+                elseif missing == nil then add("Saldo no disponible",MUTED)
+                elseif missing > 0 then add("Te faltan " .. C.money(missing),GOLD)
+                else
+                    add("Tras la compra " .. C.money(C.S[M.method]-C.priceOf(p)),GREEN)
+                    add(M.ask and "Enter / X mando Confirmar compra" or "Enter / X mando Comprar",GOLD)
+                end
+            end
         else add(gpsText[status(p)] or "Enter / X / A Marcar destino",colorOf(status(p))) end
     elseif M.page == 1 then add("Aún no tienes propiedades")
     elseif M.page == 2 then add("Nada a menos de " .. C.BUY_NEAR .. " m")
@@ -820,7 +879,7 @@ function M.screenStep(ctx, ped, open)
     C = ctx
     local r = C.nav.current
     M.wp = r and r.state=="ok" and r.p.id or nil
-    if open then once("patch04", "LP04 interfaz 0.4.3 activa") end
+    if open then once("patch04", "LP04 interfaz 0.5.0 activa") end
     if not open then
         if M.wasOpen then
             M.wasOpen, M.live = false, false

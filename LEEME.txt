@@ -1,0 +1,26 @@
+﻿LEONIDA PROPERTIES 0.5.0   /   VIZTAY
+GTA VI en PC · Modo historia · Requiere VISE con Luau activo
+
+INSTALACIÓN EN WINDOWS
+
+1. Cierra el juego, guarda una copia de tu partida y extrae el ZIP fuera del juego.
+2. Abre Instalar.cmd. Elige la carpeta de la versión que ejecutas o M para buscarla.
+3. Pulsa 2 para instalar o actualizar. La opción 1 solo comprueba. Con la opción 3 puedes volver al estado anterior.
+4. Abre el modo historia, espera 15 segundos y busca Propiedades en el móvil. Si no aparece, prueba F7 con el móvil abierto.
+
+Para instalar a mano, copia el contenido de scripts del ZIP dentro de la carpeta scripts de VISE. El archivo principal debe quedar en scripts/rent_mod.luau. Conserva los archivos de otros mods y evita duplicados de Rent Mod.
+
+TU PRIMER NEGOCIO
+
+En «En venta» marca un destino. Acércate a 25 m o menos y abre «Aquí».
+Pulsa P en teclado, A en Xbox o Cruz en PlayStation para elegir efectivo o banco.
+Revisa el importe y pulsa dos veces Enter, X de Xbox o Cuadrado de PlayStation en menos de seis segundos.
+Las rentas diarias y las ventas se ingresan en el banco. En «Mías» verás cuánto has recuperado.
+
+COMPATIBILIDAD
+
+El instalador comprueba archivos. La disponibilidad de pagos, móvil, mando, mapa y guardado depende de las funciones del port y de VISE. La 0.5.0 se ha probado en simulación. El catálogo incluye 511 locales. La capacidad de la partida depende de los datos guardados.
+
+Consulta README.md para conocer los controles, límites y soluciones. Los créditos figuran en AVISOS.txt.
+
+https://github.com/Viztay/Leonida-Properties/releases/latest
