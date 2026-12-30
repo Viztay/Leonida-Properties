@@ -1,4 +1,4 @@
--- Leonida Properties UI 0.5.0 (Viztay), compatible with LP04. Base: Rent Mod by extralifemike.
+-- Leonida Properties UI 0.5.1 (Viztay), compatible with LP04. Base: Rent Mod by extralifemike.
 -- rent_mod.luau loads this with require() and hands it a context table (ctx) with its data and actions.
 --
 -- Phone pages:
@@ -68,7 +68,11 @@ local darkPhone = {
     [RED] = tone(255,33,26),
 }
 
+-- The game's 400 script sprites are shared. One character costs one sprite.
+local spriteCount, spriteLimit = 0, 360
 local function spr(dict, tex, px, py, pw, ph, c, a, u1, v1, u2, v2)
+    spriteCount += 1
+    if spriteCount > spriteLimit then return end
     c = darkPhone[c] or c
     local _,err = C.call("GRAPHICS::_DRAW_SCRIPT_SPRITE_WITH_UV", "u64,i32,f32,f32,f32,f32,f32,i32,i32,i32,i32,f32,f32,f32,f32->",
         dict, tex, (px + pw / 2) * SK / SW, (py + ph / 2) * SK / SH, pw * SK / SW, ph * SK / SH, 0,
@@ -557,11 +561,13 @@ end
 
 local function scrollList(list, sel, y0, y1, rowH, draw)
     sel = math.clamp(sel,1,math.max(1,#list))
-    local fitN = math.max(1, math.floor((y1 - y0) / rowH))
+    local fitN = math.clamp(math.floor((spriteLimit - spriteCount - 58) / 68), 1, 4)
+    fitN = math.min(fitN, math.max(1, math.floor((y1 - y0) / rowH)))
+    local step = math.min(134, math.floor((y1 - y0) / fitN))
     local first = math.clamp(sel - math.floor(fitN / 2), 1, math.max(1, #list - fitN + 1))
     clip = { 0, y0, CW, y1 - y0 }
     for i = first, math.min(#list, first + fitN - 1) do
-        draw(list[i], i == sel, y0 + (i - first) * rowH)
+        draw(list[i], i == sel, y0 + (i - first) * step, step)
     end
     clip = nil
     if #list > fitN then
@@ -584,31 +590,32 @@ end
 -- reports real earnings. Rows below it show offers, never fictional assets.
 local function discover(L)
     font(18,"bold")
-    text(24, 232, "En venta cerca de ti", WHITE)
+    text(24, 232, "Cerca de ti", WHITE)
     font(16)
-    textR(CW-24,234,"Precio / renta diaria", MUTED)
+    textR(CW-24,234,"Precio / renta", MUTED)
     if #L.sale == 0 then
         textC(0,CW,324,"No hay negocios disponibles.",MUTED)
         footer("Izq / Der: páginas    B: salir")
         return
     end
-    scrollList(L.sale,M.sel[1],264,CH-80,85,function(e,on,y)
+    scrollList(L.sale,M.sel[1],264,CH-80,85,function(e,on,y,step)
         local p = e.p
-        rect(16,y,CW-32,77,on and PANEL2 or PANEL,1)
-        if on then rect(16,y,5,77,GOLD,1) end
+        rect(16,y,CW-32,step-10,on and PANEL2 or PANEL,1)
+        if on then rect(16,y,5,step-10,GOLD,1) end
+        y += math.floor((step-85)/2)
         font(20,"bold")
         local price = C.money(C.priceOf(p))
         text(34,y+13,fit(C.pname(p),CW-86-tw(price)),WHITE)
         textR(CW-34,y+13,price,GOLD)
         font(16)
         local rent = C.money(C.rentOf(p)) .. " al día"
-        local location = distText(e.d) .. "  /  " .. C.about(p)
+        local location = distText(e.d)
         local state = status(p)
         if state then location = gpsTag[state] .. " / " .. location end
         text(34,y+45,fit(location,CW-86-tw(rent)),colorOf(state))
         textR(CW-34,y+45,rent,GREEN)
     end)
-    footer("Enter / Mando A o X: ficha    Tecla X: marcar")
+    footer("Enter / A: ficha    Tecla X: marcar")
 end
 
 local function mine(L)
@@ -638,10 +645,11 @@ local function mine(L)
         y0 = 265
     end
     if n == 0 then discover(L) return end
-    scrollList(L.mine, M.sel[1], y0, CH - 80, 76, function(e, on, y)
+    scrollList(L.mine, M.sel[1], y0, CH - 80, 76, function(e, on, y, step)
         local p = e.p
-        rect(16, y, CW - 32, 68, on and PANEL2 or PANEL, 1)
-        if on then rect(16, y, 5, 68, GOLD, 1) end
+        rect(16, y, CW - 32, step-10, on and PANEL2 or PANEL, 1)
+        if on then rect(16, y, 5, step-10, GOLD, 1) end
+        y += math.floor((step-76)/2)
         font(20, "bold")
         text(34, y + 12, fit(C.pname(p), CW - 210), WHITE)
         font(16)
@@ -691,8 +699,8 @@ end
 
 local function paymentPicker()
     font(16,"bold")
-    text(32,535,"FORMA DE PAGO",MUTED)
-    textR(CW-32,535,"P / A / Cruz para cambiar",GOLD)
+    text(32,535,"PAGO",MUTED)
+    textR(CW-32,535,"Cambiar con P / A / Cruz",GOLD)
     local w = (CW-76)/2
     for i, method in ipairs({"bank","cash"}) do
         local x = 32 + (i-1)*(w+12)
@@ -724,16 +732,16 @@ local function offer(p,d,preview,count)
     elseif count > 1 then
         textR(CW-24,112,string.format("%d de %d (Arriba / Abajo)",M.sel[2],count),MUTED)
     else
-        text(24,112,yours and "En propiedad" or "En esta ubicación",GOLD)
+        text(24,112,yours and "En propiedad" or "Aquí",GOLD)
     end
     font(28,"bold")
     text(24,144,fit(C.pname(p),CW-48),WHITE)
     font(18)
     text(24,184,fit(C.about(p),CW-48),MUTED)
     local y = 230
-    kv(y,"Precio de compra",price,GOLD); y += 48
-    kv(y,"Ingresos diarios",due and "Impago" or C.money(C.rentOf(p)),due and RED or GREEN); y += 48
-    kv(y,"Amortización",string.format("%d días de juego",math.ceil(C.priceOf(p)/math.max(1,C.rentOf(p))))); y += 48
+    kv(y,"Precio",price,GOLD); y += 48
+    kv(y,"Renta diaria",due and "Impago" or C.money(C.rentOf(p)),due and RED or GREEN); y += 48
+    kv(y,"Amortización",string.format("%d días",math.ceil(C.priceOf(p)/math.max(1,C.rentOf(p))))); y += 48
     kv(y,"Dirección",C.addr(p) or "Sin calle cercana"); y += 48
     kv(y,"Distancia",distText(d)); y += 48
     local route = preview or far
@@ -795,10 +803,11 @@ local function forSale(L)
     font(16)
     text(24, 112, "Por cercanía", MUTED)
     textR(CW-24,112,string.format("%d de %d en venta",#L.sale,L.forSale),MUTED)
-    scrollList(L.sale, M.sel[3], 140, CH - 80, 76, function(e, on, y)
+    scrollList(L.sale, M.sel[3], 140, CH - 80, 76, function(e, on, y, step)
         local p = e.p
-        rect(16, y, CW - 32, 68, on and PANEL2 or PANEL, 1)
-        if on then rect(16, y, 5, 68, GOLD, 1) end
+        rect(16, y, CW - 32, step-10, on and PANEL2 or PANEL, 1)
+        if on then rect(16, y, 5, step-10, GOLD, 1) end
+        y += math.floor((step-76)/2)
         font(20, "bold")
         text(34, y + 12, fit(C.pname(p), CW - 200), WHITE)
         font(16)
@@ -810,7 +819,7 @@ local function forSale(L)
         local label = (state and (gpsTag[state] .. "  ") or "") .. distText(e.d)
         textR(CW-34,y+42,fit(label,151),colorOf(state))
     end)
-    footer("Arriba / Abajo: elegir    Enter / X / A: marcar    B: salir")
+    footer("Arriba / Abajo: elegir    Enter / X / A: marcar")
 end
 
 -- Compact views share selection, transaction prompts and cache with M.input.
@@ -877,9 +886,10 @@ end
 
 function M.screenStep(ctx, ped, open)
     C = ctx
+    spriteCount, M.overLimit = 0, false
     local r = C.nav.current
     M.wp = r and r.state=="ok" and r.p.id or nil
-    if open then once("patch04", "LP04 interfaz 0.5.0 activa") end
+    if open then once("patch04", "LP04 interfaz 0.5.1 activa") end
     if not open then
         if M.wasOpen then
             M.wasOpen, M.live = false, false
@@ -964,6 +974,12 @@ function M.screenStep(ctx, ped, open)
         giveBack()
         return
     end
+    if spriteCount > spriteLimit then
+        once("budget","LP051 vista compacta por limite de sprites")
+        M.live, M.overLimit = false, true
+        giveBack()
+        return
+    end
     M.live = true
     once("drawn", "phone: Properties app drawn on the phone's own screen")
 end
@@ -983,6 +999,11 @@ function M.bigText(ctx, list, yFrac)
             list = {{name .. " es tuyo. Renta diaria: " .. rent, list[1][2], list[1][3]}}
         end
     end
+    -- Let the HUD show long alerts instead of clipping the confirmation.
+    local chars = 0
+    for _,item in ipairs(list) do chars += #item[1] end
+    if spriteCount + chars > spriteLimit then return false end
+    local passes = spriteCount + chars * 5 <= spriteLimit and 5 or 1
     local vw, vh = C.S.view.w, C.S.view.h
     local fg = faces.bold or faces.plain
     local function sp(t, x, y, w, h, c, a, u1, v1, u2, v2)
@@ -1007,7 +1028,7 @@ function M.bigText(ctx, list, yFrac)
         table.insert(rows, cur)
         local lh = px * 1.3
         local o = px * 0.06
-        for pass = 1, 5 do
+        for pass = 6 - passes, 5 do
             local ox = pass < 5 and (pass % 2 * 2 - 1) * o or 0
             local oy = pass < 5 and (pass > 2 and o or -o) or 0
             local col = pass < 5 and { 0, 0, 0 } or item[3]

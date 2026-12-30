@@ -7,13 +7,15 @@ import tempfile
 root = Path(__file__).resolve().parent
 stub = r'''
 local tick, hud, key, button, visible
+local sprites, peak = 0, 0
 local saved, gen, day, writes, spend, credit = nil, 1, 1, 0, 0, 0
 local x, y = -6959.8, 467.8
 local bank, cash = 300000, 180000
 local mode = ...
-local modern = mode == "buck" or mode == "reject"
+local modern = mode == "buck" or mode == "reject" or mode == "locked"
 local function noop() return nil end
 local function native(name, sig, a, b)
+    if name == "GRAPHICS::_DRAW_SCRIPT_SPRITE_WITH_UV" then sprites+=1 end
     if name == "PLAYER::PLAYER_PED_ID" then return 42 end
     if name == "ENTITY::GET_ENTITY_COORDS" and x then return x,y,7.4 end
     if name == "CLOCK::GET_CLOCK_DAY_OF_MONTH" then return day end
@@ -22,7 +24,7 @@ local function native(name, sig, a, b)
     if name == "GRAPHICS::_ALLOCATE_RENDER_TARGET" then return 9 end
     if name == "HUD::_GET_ENTITY_RENDER_TARGET_ID" then return 9 end
     if name == "VISE::_GET_BANK_BALANCE" then return bank end
-    if name == "VISE::_BANK_ROOM" then return 999999999-bank end
+    if name == "VISE::_BANK_ROOM" then return mode=="locked" and -1 or 999999999-bank end
     if name == "VISE::_BANK_DEBIT" then
         spend += 1
         if mode == "reject" then return 0 end
@@ -80,9 +82,12 @@ end
 cases = r'''
 assert(tick and hud and #props==511)
 local function frame(k,pad,delta)
+    sprites=0
     key, button = k,pad
     tick(delta or 0.06)
     hud()
+    peak=math.max(peak,sprites)
+    assert(sprites <= 360 and not app.overLimit, "sprite count "..sprites.." on page "..app.page)
     assert(not S.inErr and not S.drawErr and not S.ctlErr and not S.phoneErr and not S.hudFailure)
 end
 local function press(k,pad)
@@ -90,16 +95,33 @@ local function press(k,pad)
     frame()
 end
 local function done()
-    print("OK",mode)
+    print("OK",mode,peak)
 end
 visible = true
 frame(nil,nil,16)
+if mode=="badges" then
+    for _, modifier in ipairs({"SHIFT","CTRL"}) do
+        input.is_down=function(k) return k==modifier end
+        press("F7")
+        assert(not phone.open)
+    end
+    input.is_down=noPress
+end
 press("F7")
 if mode=="surface" then frame(nil,nil,3.2) assert(phone.render=="HUD") end
 assert(phone.open and (phone.render=="HUD" or app.live), phone.render)
 press("RIGHT")
 assert(app.page==2)
-if mode=="readonly" or mode=="gang" or mode=="unread" then
+if mode=="locked" then
+    assert(pay.buck and S.bank==nil)
+    press("RETURN") press("RETURN")
+    assert(spend==0 and not own[10001])
+    press("P") press("RETURN") press("RETURN")
+    assert(spend==1 and own[10001] and cash==0 and bank==300000)
+    day=2
+    for i=1,5 do frame(nil,nil,1.1) end
+    assert(credit==0 and S.rentWaiting)
+elseif mode=="readonly" or mode=="gang" or mode=="unread" then
     press("RETURN") press("RETURN") press("P") press("RETURN") press("RETURN")
     assert(spend==0 and not own[10001])
 elseif mode=="nocash" then
@@ -182,5 +204,5 @@ with tempfile.TemporaryDirectory() as tmp:
     cli = sys.argv[1] if len(sys.argv) > 1 else "luau"
     for scenario in ("cash", "pad", "hud", "missing", "nocash", "buck", "reject",
                      "partial", "cancel", "short", "full", "readonly", "gang", "unread",
-                     "ps", "offer", "surface", "nobank", "load", "held"):
+                     "ps", "offer", "surface", "nobank", "load", "held", "badges", "locked"):
         subprocess.run([cli, str(script), "-a", scenario], check=True)

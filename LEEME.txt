@@ -1,4 +1,4 @@
-﻿LEONIDA PROPERTIES 0.5.0   /   VIZTAY
+﻿LEONIDA PROPERTIES 0.5.1   /   INSTALADOR R2   /   VIZTAY
 GTA VI en PC · Modo historia · Requiere VISE con Luau activo
 
 INSTALACIÓN EN WINDOWS
@@ -7,6 +7,12 @@ INSTALACIÓN EN WINDOWS
 2. Abre Instalar.cmd. Elige la carpeta de la versión que ejecutas o M para buscarla.
 3. Pulsa 2 para instalar o actualizar. La opción 1 solo comprueba. Con la opción 3 puedes volver al estado anterior.
 4. Abre el modo historia, espera 15 segundos y busca Propiedades en el móvil. Si no aparece, prueba F7 con el móvil abierto.
+
+Con Suspect 3.2.0, elige Classic 3.1.0 o Native 3.2.0. Instala VISE con Luau para cada motor que uses. En Native, R2 busca VISE tanto en Suspect\native como en Suspect\native\native. Si tienes dudas, elige M y selecciona la ruta que muestra «luau directory watch active» en el último vise.log.
+
+Si el gestor de VISE no muestra Classic, comprueba la carpeta donde está suspect-classic.exe. Si ya tiene VISE y Luau, elige M y selecciona esa carpeta. Si faltan, instala VISE para ese motor antes de continuar. No copies DLL de otro port.
+
+A consulta las versiones publicadas en GitHub de Classic, Native, VISE y Leonida Properties. R vuelve a buscar las carpetas locales. Tras actualizar el port usa 1 para revisar el destino. «6 de 6» comprueba archivos. Entra en modo historia y usa 1 otra vez para comprobar el arranque en vise.log.
 
 Para instalar a mano, copia el contenido de scripts del ZIP dentro de la carpeta scripts de VISE. El archivo principal debe quedar en scripts/rent_mod.luau. Conserva los archivos de otros mods y evita duplicados de Rent Mod.
 
@@ -19,7 +25,9 @@ Las rentas diarias y las ventas se ingresan en el banco. En «Mías» verás cu�
 
 COMPATIBILIDAD
 
-El instalador comprueba archivos. La disponibilidad de pagos, móvil, mando, mapa y guardado depende de las funciones del port y de VISE. La 0.5.0 se ha probado en simulación. El catálogo incluye 511 locales. La capacidad de la partida depende de los datos guardados.
+Se comprobó la carga y un débito de prueba en efectivo con devolución en Classic 3.1.0 y Native 3.2.0 con VISE 1.2.2. BuckMe no estaba disponible en la partida de prueba. Si aparece «Banco no disponible», puedes elegir efectivo. Las rentas y las ventas necesitan una cuenta operativa.
+
+F7 abre Propiedades con el móvil abierto. Mayús+F7 queda libre para Real Badges 2.6. Los mods que alteran dinero, guardado, teclas y teléfono pueden interferir. Comprueba el funcionamiento tras cambiar de port, motor o versión.
 
 Consulta README.md para conocer los controles, límites y soluciones. Los créditos figuran en AVISOS.txt.
 

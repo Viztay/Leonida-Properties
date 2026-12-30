@@ -4,11 +4,12 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
-RELEASE = "0.5.0"
+RELEASE = "0.5.1"
+ARCHIVE = ROOT.parent / f"Leonida-Properties-{RELEASE}.zip"
 PAYLOAD = ("rent_mod.luau", "lib/rent_phone.luau", "lib/rent_streets.luau",
            "lib/rent_gangs.luau", "rent/icon.png", "rent/lp03_font.png")
 FILES = ("Instalar.ps1", "Instalar.cmd", "LEEME.txt", "README.md", "LICENSE",
-         "AVISOS.txt", f"menu-{RELEASE}.svg", f"Leonida-Properties-{RELEASE}.png")
+         "AVISOS.txt", "menu-0.5.0.svg", "Leonida-Properties-0.5.0.png")
 
 
 def build(dest):
@@ -17,7 +18,10 @@ def build(dest):
         for path in (*FILES, *("scripts/" + name for name in PAYLOAD)):
             source = ROOT / Path(path).name
             content = source.read_bytes()
-            if source.suffix == ".cmd":
+            # Keep stable line endings regardless of git autocrlf.
+            if source.name in ("rent_mod.luau", "rent_phone.luau"):
+                content = content.replace(b"\r\n", b"\n")
+            elif source.suffix in (".cmd", ".luau"):
                 content = content.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
             archive.writestr(path, content)
             manifest.append(f"{sha256(content).hexdigest()}  {path}\n")
@@ -31,4 +35,4 @@ def build(dest):
 
 
 if __name__ == "__main__":
-    build(ROOT.parent / f"Leonida-Properties-{RELEASE}.zip")
+    build(ARCHIVE)

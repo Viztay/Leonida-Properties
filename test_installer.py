@@ -5,9 +5,9 @@ import subprocess
 import sys
 import tempfile
 from zipfile import ZipFile
-from package import ROOT, RELEASE, PAYLOAD
+from package import ARCHIVE, PAYLOAD
 
-zip_path = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / f"Leonida-Properties-{RELEASE}.zip"
+zip_path = Path(sys.argv[1]) if len(sys.argv) > 1 else ARCHIVE
 
 
 def invoke(action, path=None, ok=True, stdin=None):
@@ -87,6 +87,59 @@ with tempfile.TemporaryDirectory() as work:
     write(bad / "scripts/scripts/rent_mod.luau")
     invoke("Install", bad, False)
     assert not (bad / "scripts/rent_mod.luau").exists()
+    classic = work / "Suspect/versions/v3.1.0"
+    runner(classic)
+    write(classic / "suspect-classic.exe")
+    write(classic / "vise-bundle.json", b'{"version":"1.2.2"}')
+    newest = work / "Suspect/versions/v3.10.0"
+    write(newest / "suspect-classic.exe")
+    listing = invoke("List")
+    assert str(classic) in listing and "Classic 3.1.0  /  VISE 1.2.2" in listing
+    assert "Classic 3.10.0 (" in listing and "Falta VISE o Luau" in listing
+    assert invoke("Menu", stdin=b"R\r\n0\r\n").count("Classic 3.10.0") == 2
+    assert not (newest / "scripts").exists()
+    invoke("Install", classic)
+    assert len(snapshot(classic / "scripts")) == 6
+    evidence = (b"[INFO] Rent: LP04 Leonida Properties 0.5.1 loaded: 511 properties\n"
+                b"[INFO] Rent: LP050 banco=BuckMe saldo=true efectivo=false\n"
+                b"[INFO] Rent: LP04 icono registrado id=17\n")
+    write(classic / "vise.log", evidence)
+    report = invoke("Check", classic)
+    assert "Banco (BuckMe) OK" in report and "Efectivo sin lectura" in report
+    assert "Icono de Propiedades registrado" in report
+    write(classic / "scripts/VCRB_English.luau", b"-- VCRB")
+    assert "Real Badges detectado" in invoke("Check", classic)
+    write(classic / "scripts/otro.luau", b"-- Leonida Properties 0.4.0")
+    assert "Posible copia" in invoke("Install", classic, False)
+    assert "LP 0.5.1" in invoke("List")
+    (classic / "scripts/otro.luau").unlink()
+    write(classic / "vise.log", evidence + b"[INFO] vise_core bootstrap started\n")
+    assert "Banco (BuckMe) OK" not in invoke("Check", classic)
+    invoke("Restore", classic)
+    assert (classic / "scripts/VCRB_English.luau").read_bytes() == b"-- VCRB"
+    print("OK updates by local version, rescan, log reset, Real Badges, duplicate prevention")
+
+    outer = work / "VIctorySuspect/native"
+    inner = outer / "native"
+    write(outer / "suspect-native.exe")
+    write(inner / "suspect_native.dll")
+    runner(inner)
+    assert str(inner) in invoke("List")
+    invoke("Install", outer / "suspect-native.exe")
+    assert len(snapshot(inner / "scripts")) == 6 and not (outer / "scripts").exists()
+    invoke("Restore", outer)
+    runner(outer)
+    write(outer / "xinput1_4.dll")
+    invoke("Install", outer)
+    assert len(snapshot(outer / "scripts")) == 6 and not snapshot(inner / "scripts")
+    write(inner / "xinput1_4.dll")
+    assert str(inner) in invoke("List")
+    invoke("Install", outer)
+    assert len(snapshot(inner / "scripts")) == 6
+    invoke("Restore", outer / "scripts")
+    assert not snapshot(outer / "scripts") and len(snapshot(inner / "scripts")) == 6
+    invoke("Restore", inner)
+    print("OK Classic 3.1, Native 3.2, nested VISE, loader priority, explicit restore")
     # Read-only file late in the copy must roll earlier changes back.
     locked = scripts / "rent/lp03_font.png"
     write(locked)

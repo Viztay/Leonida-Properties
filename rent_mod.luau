@@ -1,4 +1,4 @@
--- Leonida Properties 0.5.0. VISE / modo historia. Adaptación de Viztay.
+-- Leonida Properties 0.5.1. VISE / modo historia. Adaptación de Viztay.
 -- Base Rent Mod de extralifemike. Notas originales a continuación.
 --
 -- v0.3 (Dec 16): the game's own shops and businesses are for sale. 511 of them, with their names, kinds and places
@@ -633,6 +633,9 @@ local input = {
     pad_just_pressed = has(vise.input, "pad_just_pressed") and vise.input.pad_just_pressed or noPress,
     is_down = has(vise.input, "is_down") and vise.input.is_down or noPress
 }
+function input.propertiesKey()
+    return input.just_pressed("F7") and not input.is_down("SHIFT") and not input.is_down("CTRL")
+end
 local caps = { hud = false, missing = {} }
 do
     local function need(obj, name, section)
@@ -858,6 +861,8 @@ function pay.amount(name, signature, ...)
 end
 function pay.balance(method)
     if method == "bank" and pay.buck then
+        -- GET_BANK_BALANCE can return zero even when transactions are unavailable.
+        if pay.amount("BANK_ROOM", "->i64") == nil then return nil end
         return pay.amount("GET_BANK_BALANCE", "u32->i64", 0)
     end
     if method ~= "cash" and method ~= "bank" then return nil end
@@ -1644,10 +1649,10 @@ local function phoneStep(out)
     phone.hudOnly = not has(g and g.phone,"is_open") or phone.stateError == true
     if phone.hudOnly then
         if not caps.hud then phone.open = false return end
-        if phone.open and (input.just_pressed("F7") or (not RP.detail and
+        if phone.open and (input.propertiesKey() or (not RP.detail and
             (input.just_pressed("BACKSPACE") or input.pad_just_pressed("B")))) then
             phone.open = false
-        elseif not phone.open and input.just_pressed("F7") then
+        elseif not phone.open and input.propertiesKey() then
             phone.open, phone.justOpened, phone.started = true, true, S.t
             phone.render, S.hudAt = nil, nil
         end
@@ -1693,7 +1698,7 @@ local function phoneStep(out)
         end
         launch = ok and opened == phone.id
     end
-    if not phone.open and (launch or input.just_pressed("F7")) then
+    if not phone.open and (launch or input.propertiesKey()) then
         phone.justOpened, phone.started = true, S.t
         phone.mode, phone.render, phone.open, S.hudAt = 0, nil, true, nil
         if not has(vise.native,"handle_valid") and caps.hud then phone.mode = 1 end
@@ -1810,7 +1815,7 @@ do
     log("phone pages (lib\\rent_phone.luau): " .. (RP and "loaded" or ("FAILED " .. tostring(mod))))
 end
 if not RP or type(RP.compact) ~= "function" or RP.build ~= "LP050" then
-    log("LP050 falta lib/rent_phone.luau 0.5.0. Copia juntos los scripts de la misma version.")
+    log("LP050 falta lib/rent_phone.luau 0.5.1. Copia juntos los scripts de la misma version.")
     return
 end
 ctx = { call = call, log = log, input = input, S = S, props = props, own = own, money = money, pname = pname, about = about,
@@ -1906,7 +1911,7 @@ if not GG then log("LP04 bandas inactivas. Revisar lib/npc_director.luau y rent_
 -- near its 8 MB budget, 16:43). A house marked later loads it again for a moment.
 ST.state = "start" -- addresses are worked out over the first ticks (streetsStep)
 
-log(string.format("LP04 Leonida Properties 0.5.0 loaded: %d properties (%d of them the game's own shops)", #props, #SHOPS))
+log(string.format("LP04 Leonida Properties 0.5.1 loaded: %d properties (%d of them the game's own shops)", #props, #SHOPS))
 
 vise.on_tick(function(dt)
     S.t += (dt or 0)
@@ -2005,7 +2010,7 @@ vise.on_tick(function(dt)
     if RP and RP.compact then
         if not phone.open then
             RP.detail, RP.ask, phone.render, S.hudAt = nil, nil, nil, nil
-        elseif not phone.justOpened and not phone.hudOnly and input.just_pressed("F7") and caps.hud then
+        elseif not phone.justOpened and not phone.hudOnly and input.propertiesKey() and caps.hud then
             phone.mode = 1 - phone.mode
             phone.started, S.hudAt, RP.ask, phone.render = S.t, nil, nil, nil
         elseif not phone.justOpened and ((phone.render == "PHONE" and RP.live) or
@@ -2020,7 +2025,7 @@ vise.on_tick(function(dt)
             if not S.drawErr then S.drawErr=true log("LP04 error: "..tostring(errD)) end
         end
         if phone.open then
-            if phone.mode == 0 and not RP.live and caps.hud and S.t - phone.started > 3 then
+            if phone.mode == 0 and not RP.live and caps.hud and (RP.overLimit or S.t - phone.started > 3) then
                 phone.mode, RP.ask, S.hudAt = 1, nil, nil
                 log("LP050 pantalla no disponible. Vista compacta.")
             end

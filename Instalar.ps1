@@ -1,14 +1,14 @@
 ﻿#requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet('Menu','List','Check','Install','Restore')]
+    [ValidateSet('Menu','List','Updates','Check','Install','Restore')]
     [string]$Action = 'Menu',
     [string]$Path
 )
 $ErrorActionPreference = 'Stop'
 $files = @('rent_mod.luau','lib/rent_phone.luau','lib/rent_streets.luau',
            'lib/rent_gangs.luau','rent/icon.png','rent/lp03_font.png')
-$release = '0.5.0'
+$release = '0.5.1'
 $packaged = [IO.Directory]::Exists((Join-Path $PSScriptRoot 'scripts'))
 $windowsHost = $env:OS -eq 'Windows_NT'
 
@@ -27,6 +27,20 @@ function Test-LpRuntime([string]$Dir) {
              [IO.File]::Exists((Join-Path $Dir 'plugins/libvise-luau.so'))))
 }
 
+function Get-LpNativeRoot([string]$Dir) {
+    # Suspect extracts the game runtime one level below its launcher.
+    # VISE can be installed before or after extraction.
+    if (![IO.File]::Exists((Join-Path $Dir 'suspect-native.exe'))) { return $Dir }
+    $inner = Join-Path $Dir 'native'
+    if (([IO.File]::Exists((Join-Path $inner 'suspect_native.dll')) -or
+         [IO.File]::Exists((Join-Path $inner 'darner_native.dll'))) -and
+        (Test-LpRuntime $inner) -and
+        ([IO.File]::Exists((Join-Path $inner 'xinput1_4.dll')) -or !(Test-LpRuntime $Dir))) {
+        return $inner
+    }
+    return $Dir
+}
+
 function Find-LpRunners {
     # No disk-wide scan. Other ports are selected by folder, with the same checks.
     $candidates = @()
@@ -38,8 +52,9 @@ function Find-LpRunners {
         }
         foreach ($folder in @('Suspect/native','VIctorySuspect/native','VODKA','app.skuza.vodka','app.tequila.launcher')) {
             $dir = Join-Path $base $folder
-            if (Test-LpRuntime $dir) { $candidates += $dir }
-            if ([IO.File]::Exists((Join-Path $dir 'suspect-native.exe'))) { $candidates += $dir }
+            if ((Test-LpRuntime $dir) -or [IO.File]::Exists((Join-Path $dir 'suspect-native.exe'))) {
+                $candidates += Get-LpNativeRoot $dir
+            }
             $config = Join-Path $dir 'launcher-config.json'
             if (![IO.File]::Exists($config)) { continue }
             try {
@@ -56,6 +71,85 @@ function Find-LpRunners {
     $candidates | Sort-Object -Unique
 }
 
+function Get-LpVersion([string]$Value) {
+    if ($Value -match '^v?(\d{1,6}\.\d{1,6}\.\d{1,6})(?:\.0)?$') { return [version]$Matches[1] }
+}
+
+function Get-LpManifestVersion([string]$File) {
+    if (![IO.File]::Exists($File)) { return }
+    try { Get-LpVersion (([IO.File]::ReadAllText($File) | ConvertFrom-Json).version) }
+    catch { return }
+}
+
+function Get-LpInfo([string]$Dir) {
+    $engine = 'Port'
+    $version = $null
+    $native = Join-Path $Dir 'suspect-native.exe'
+    if (![IO.File]::Exists($native) -and (Split-Path -Leaf $Dir) -eq 'native') {
+        $native = Join-Path (Split-Path -Parent $Dir) 'suspect-native.exe'
+    }
+    if ([IO.File]::Exists($native)) {
+        $engine = 'Native'
+        try { $version = Get-LpVersion ([Diagnostics.FileVersionInfo]::GetVersionInfo($native).FileVersion) } catch {}
+    } elseif ([IO.File]::Exists((Join-Path $Dir 'suspect-classic.exe')) -or
+              $Dir -match '[\\/](VIctory)?Suspect[\\/]versions[\\/]v?\d+\.') {
+        $engine = 'Classic'
+        $version = Get-LpManifestVersion (Join-Path $Dir 'build-info.json')
+        if (!$version) { $version = Get-LpVersion (Split-Path -Leaf $Dir) }
+    }
+    $runtime = Test-LpRuntime $Dir
+    $vise = if ($runtime) { Get-LpManifestVersion (Join-Path $Dir 'vise-bundle.json') }
+    $mainFile = Join-Path $Dir 'scripts/rent_mod.luau'
+    $installed = 'sin rent_mod'
+    if ([IO.File]::Exists($mainFile)) {
+        $installed = 'revisar rent_mod'
+        try {
+            $header = Get-Content -LiteralPath $mainFile -Encoding UTF8 -TotalCount 1
+            if ($header -match '^-- Leonida Properties (\d+\.\d+\.\d+)\b') { $installed = "LP $($Matches[1])" }
+        } catch {}
+    }
+    [pscustomobject]@{Dir=$Dir; Engine=$engine; Version=$version; Runtime=$runtime; Vise=$vise; Mod=$installed}
+}
+
+function Show-LpComparison([string]$Name, $Local, $Remote) {
+    if (!$Remote) { Write-Host "  $Name   Versión publicada desconocida"; return }
+    $status = if (!$Local) { 'versión local desconocida' }
+              elseif ($Local -lt $Remote) { "actualización disponible desde $Local" }
+              elseif ($Local -gt $Remote) { "versión local posterior $Local" }
+              else { 'coincide con la versión local' }
+    Write-Host "  $Name   $Remote   $status"
+}
+
+function Show-LpUpdates($Ports) {
+    Write-Host 'Consultando versiones públicas en GitHub. No se descargan instaladores.'
+    foreach ($repo in @('DKSus17/Suspect','letilav0/VISE','Viztay/Leonida-Properties')) {
+        try {
+            $info = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -TimeoutSec 6 -UserAgent "Leonida-Properties/$release"
+            $published = Get-LpVersion $info.tag_name
+            if ($repo -eq 'DKSus17/Suspect') {
+                Write-Host "Suspect   $published"
+                foreach ($engine in @('Classic','Native')) {
+                    $remote = $null
+                    foreach ($asset in $info.assets) {
+                        if ($asset.name -match "^Suspect-$engine-(\d+\.\d+\.\d+)\.(zip|exe)$") {
+                            $remote = Get-LpVersion $Matches[1]
+                            break
+                        }
+                    }
+                    $local = $Ports | Where-Object Engine -eq $engine | Sort-Object Version -Descending | Select-Object -First 1
+                    Show-LpComparison $engine $local.Version $remote
+                }
+            } elseif ($repo -eq 'letilav0/VISE') {
+                $versions = @($Ports | Where-Object Runtime | Select-Object -ExpandProperty Vise | Sort-Object -Unique)
+                if (!$versions.Count) { Write-Host "VISE publicado   $published" }
+                foreach ($version in $versions) { Show-LpComparison 'VISE' $version $published }
+            } else { Show-LpComparison 'Leonida Properties (este ZIP)' ([version]$release) $published }
+            Write-Host "  https://github.com/$repo/releases/latest"
+        } catch { Write-Warning "Consulta no disponible para $repo. La instalación local sigue disponible." }
+    }
+    Write-Host 'Se compara el motor local más reciente. Al cambiar de versión, revisa VISE y comprueba la carga.'
+}
+
 function Assert-LpPlain([string]$Item) {
     if (Test-Path -LiteralPath $Item) {
         if ((Get-Item -LiteralPath $Item -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
@@ -70,8 +164,11 @@ function Resolve-LpRoot([string]$Location) {
     $item = Get-Item -LiteralPath $locationText -Force
     if ($item.PSProvider.Name -ne 'FileSystem') { throw 'Elige una carpeta del disco.' }
     if (!$item.PSIsContainer) { $item = $item.Directory }
-    if ($item.Name -eq 'scripts') { $item = $item.Parent }
+    $explicitScripts = $item.Name -eq 'scripts'
+    if ($explicitScripts) { $item = $item.Parent }
     $dir = $item.FullName
+    Assert-LpPlain $dir
+    if (!$explicitScripts) { $dir = Get-LpNativeRoot $dir }
     $hook = Join-Path $dir 'VISE-Hook'
     if ((Test-LpRuntime $hook) -and !(Test-LpRuntime $dir)) { $dir = $hook }
     Assert-LpPlain $dir
@@ -84,6 +181,48 @@ function Resolve-LpRoot([string]$Location) {
 function Get-LpSource([string]$Rel) {
     if ($packaged) { return Join-Path $PSScriptRoot "scripts/$Rel" }
     return Join-Path $PSScriptRoot ([IO.Path]::GetFileName($Rel))
+}
+
+function Show-LpLog([string]$Dir) {
+    $log = Join-Path $Dir 'vise.log'
+    if (![IO.File]::Exists($log)) {
+        Write-Host 'Aún no hay vise.log. Abre el modo historia y vuelve a comprobar.'
+        return
+    }
+    $reader = $null
+    $stream = $null
+    try {
+        Assert-LpPlain $log
+        $stamp = [IO.File]::GetLastWriteTime($log).ToString('yyyy-MM-dd HH:mm')
+        $loaded = $false
+        $balance = $null
+        $icon = $false
+        # A previous launch or a hot reload must not supply a stale success.
+        $stream = [IO.File]::Open($log, 'Open', 'Read', 'ReadWrite, Delete')
+        $reader = [IO.StreamReader]::new($stream)
+        while ($null -ne ($line = $reader.ReadLine())) {
+            if ($line -match 'vise_core bootstrap started|Rent: .*Leonida Properties .* loaded:') {
+                $loaded = $line.Contains("Leonida Properties $release loaded:")
+                $balance = $null
+                $icon = $false
+            } elseif ($loaded -and $line -match 'Rent: LP050 banco=(BuckMe|ADD_CASH) saldo=(true|false) efectivo=(true|false)') {
+                $bank = if ($Matches[2] -eq 'true') { 'OK' } else { 'sin lectura' }
+                $cash = if ($Matches[3] -eq 'true') { 'OK' } else { 'sin lectura' }
+                $balance = "Banco ($($Matches[1])) $bank   /   Efectivo $cash"
+            } elseif ($loaded -and $line.Contains('Rent: LP04 icono registrado id=')) {
+                $icon = $true
+            }
+        }
+        Write-Host "Último registro de VISE ($stamp)"
+        if (!$loaded) { Write-Host "Sin confirmación de carga de Leonida Properties $release."; return }
+        Write-Host "Leonida Properties $release cargado."
+        if ($balance) { Write-Host "Al iniciar el mod   $balance" } else { Write-Host 'Sin lectura de saldos registrada.' }
+        if ($icon) { Write-Host 'Icono de Propiedades registrado.' }
+    } catch { Write-Warning 'No se pudo leer vise.log. Comprueba el registro al cerrar el juego.' }
+    finally {
+        if ($reader) { $reader.Dispose() }
+        if ($stream) { $stream.Dispose() }
+    }
 }
 
 function Assert-LpSources {
@@ -110,10 +249,13 @@ function Assert-LpSources {
 }
 
 function Assert-LpClosed([string]$Dir) {
+    $parent = Split-Path -Parent $Dir
+    $launcher = if ((Split-Path -Leaf $Dir) -eq 'native') { Join-Path $parent 'suspect-native.exe' }
+    $inner = if ([IO.File]::Exists((Join-Path $Dir 'suspect-native.exe'))) { Join-Path $Dir 'native' }
     foreach ($proc in Get-Process -ErrorAction SilentlyContinue) {
         if ($proc.Id -eq $PID) { continue }
         try { $exe = $proc.Path } catch { continue }
-        if ($exe -and [IO.Path]::GetDirectoryName($exe) -eq $Dir) {
+        if ($exe -and ($exe -eq $launcher -or [IO.Path]::GetDirectoryName($exe) -in @($Dir,$inner))) {
             throw "Cierra $($proc.ProcessName) antes de modificar scripts."
         }
     }
@@ -192,17 +334,27 @@ function Invoke-LpChange([bool]$Restore) {
     else { Write-Host 'Abre el modo historia y espera 15 segundos. Busca Propiedades en el móvil.' }
 }
 
-Write-Host "  LEONIDA PROPERTIES   /   $release   /   VIZTAY" -ForegroundColor Cyan
-if ($Action -eq 'List' -or ($Action -eq 'Menu' -and !$Path)) {
+Write-Host "  LEONIDA PROPERTIES   /   $release   /   INSTALADOR R2   /   VIZTAY" -ForegroundColor Cyan
+while ($Action -in @('List','Updates') -or ($Action -eq 'Menu' -and !$Path)) {
     $runners = @(Find-LpRunners)
+    $ports = @($runners | ForEach-Object { Get-LpInfo $_ })
+    if ($Action -eq 'Updates') { Show-LpUpdates $ports; return }
+    $recent = $ports | Where-Object Engine -eq 'Classic' | Sort-Object Version -Descending | Select-Object -First 1
     for ($i=0; $i -lt $runners.Count; $i++) {
-        $status = if (Test-LpRuntime $runners[$i]) { 'VISE + Luau' } else { 'Falta VISE o Luau' }
-        Write-Host "  [$($i+1)] $status  $($runners[$i])"
+        $port = $ports[$i]
+        $status = if ($port.Runtime) { "VISE $($port.Vise) + Luau" } else { 'Falta VISE o Luau' }
+        $label = if ($port.Engine -eq 'Classic' -and $port.Version -and $port.Version -eq $recent.Version) { ' (más reciente local)' }
+        Write-Host "  [$($i+1)] $($port.Engine) $($port.Version)$label  /  $status  /  $($port.Mod)"
+        Write-Host "      $($port.Dir)"
     }
+    if (!$ports.Count) { Write-Host 'Sin destinos detectados. Usa M para buscar la carpeta de VISE.' }
     if ($Action -eq 'List') { return }
+    Write-Host '  [A] Consultar actualizaciones en GitHub    [R] Volver a detectar'
     Write-Host '  [M] Otra ubicación    [0] Salir'
-    $choice = Read-Host 'Elige un número o M'
+    $choice = Read-Host 'Elige un número o una letra'
     if ($choice -eq '0') { return }
+    if ($choice -eq 'R') { continue }
+    if ($choice -eq 'A') { Show-LpUpdates $ports; continue }
     if ($choice -eq 'M') {
         if ($windowsHost) {
             Add-Type -AssemblyName System.Windows.Forms
@@ -237,6 +389,9 @@ Write-Host "Destino   $scripts"
 Write-Host "Coinciden $same de 6 archivos con la versión $release"
 $main = Join-Path $scripts 'rent_mod.luau'
 if ([IO.File]::Exists($main)) { Write-Host "Actual    $(Get-Content -LiteralPath $main -Encoding UTF8 -TotalCount 1)" }
+if (Get-ChildItem -LiteralPath $scripts -Filter 'VCRB*.luau' -File -ErrorAction SilentlyContinue) {
+    Write-Host 'Real Badges detectado. Usa Mayús+F7 para Real Badges y F7 para Propiedades.'
+}
 if (![IO.File]::Exists((Join-Path $scripts 'lib/npc_director.luau'))) { Write-Host 'Bandas opcionales sin npc_director.' }
 if ($Action -eq 'Menu') {
     Write-Host '  [1] Comprobar    [2] Instalar o actualizar    [3] Deshacer última instalación    [0] Salir'
@@ -248,12 +403,21 @@ if ($Action -eq 'Menu') {
     }
 }
 if ($Action -eq 'Restore') { Invoke-LpChange $true; return }
-if (!(Test-LpRuntime $root)) { throw 'No se encontró el núcleo VISE con Luau en plugins. Comprueba el port y la carpeta de ejecución.' }
+if (!(Test-LpRuntime $root)) { throw 'Falta VISE o el complemento Luau en este destino. Verifica el motor activo o selecciona M y su carpeta scripts. No se ha modificado nada.' }
 $ini = Join-Path $root 'vise.ini'
 if ([IO.File]::Exists($ini) -and [IO.File]::ReadAllText($ini) -match '(?im)^\s*enable_luau_watch\s*=\s*(false|0|off)\b') {
     throw 'Luau está desactivado en vise.ini. Revisa enable_luau_watch antes de instalar.'
 }
 if ([IO.File]::Exists((Join-Path $scripts 'scripts/rent_mod.luau'))) { throw 'Hay una copia duplicada en scripts/scripts. Retírala antes de continuar.' }
+foreach ($other in Get-ChildItem -LiteralPath $scripts -Filter '*.luau' -File -ErrorAction SilentlyContinue) {
+    if ($other.Name -eq 'rent_mod.luau' -or ($other.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+    $header = Get-Content -LiteralPath $other.FullName -Encoding UTF8 -TotalCount 1
+    if ($header -match '^--\s*(Leonida Properties \d|Rent Mod\b)' -or
+        $other.Name -match '^rent_mod[ _(.-].*\.luau$') {
+        throw "Posible copia activa de Rent Mod o Leonida Properties en $($other.Name). Revisa la carpeta y mueve la copia fuera de scripts."
+    }
+}
 Assert-LpSources
 Write-Host 'VISE, complemento Luau y archivos de origen detectados. Comprueba la carga en vise.log.' -ForegroundColor Cyan
+if ($Action -eq 'Check') { Show-LpLog $root }
 if ($Action -eq 'Install') { Invoke-LpChange $false }
