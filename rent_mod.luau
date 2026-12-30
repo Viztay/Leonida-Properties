@@ -1,4 +1,4 @@
--- Leonida Properties 0.5.2. VISE / modo historia. Adaptación de Viztay.
+-- Leonida Properties 0.6.0. VISE / modo historia. Adaptación de Viztay.
 -- Base Rent Mod de extralifemike. Notas originales a continuación.
 --
 -- v0.3 (Dec 16): the game's own shops and businesses are for sale. 511 of them, with their names, kinds and places
@@ -1815,7 +1815,7 @@ do
     log("phone pages (lib\\rent_phone.luau): " .. (RP and "loaded" or ("FAILED " .. tostring(mod))))
 end
 if not RP or type(RP.compact) ~= "function" or RP.build ~= "LP052" then
-    log("LP050 falta lib/rent_phone.luau 0.5.2. Copia juntos los scripts de la misma version.")
+    log("LP050 falta lib/rent_phone.luau 0.6.0. Copia juntos los scripts de la misma version.")
     return
 end
 ctx = { call = call, log = log, input = input, S = S, props = props, own = own, money = money, pname = pname, about = about,
@@ -1911,7 +1911,7 @@ if not GG then log("LP04 bandas inactivas. Revisar lib/npc_director.luau y rent_
 -- near its 8 MB budget, 16:43). A house marked later loads it again for a moment.
 ST.state = "start" -- addresses are worked out over the first ticks (streetsStep)
 
-log(string.format("LP04 Leonida Properties 0.5.2 loaded: %d properties (%d of them the game's own shops)", #props, #SHOPS))
+log(string.format("LP04 Leonida Properties 0.6.0 loaded: %d properties (%d of them the game's own shops)", #props, #SHOPS))
 
 vise.on_tick(function(dt)
     S.t += (dt or 0)

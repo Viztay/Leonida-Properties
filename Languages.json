@@ -1,0 +1,345 @@
+{
+  "Local": [
+    "Instalaciones",
+    "Installations",
+    "Instalações",
+    "Installations",
+    "Installazioni"
+  ],
+  "Engine": [
+    "Port o motor",
+    "Port or engine",
+    "Port ou motor",
+    "Port ou moteur",
+    "Port o motore"
+  ],
+  "Version": [
+    "Versión local",
+    "Local version",
+    "Versão local",
+    "Version locale",
+    "Versione locale"
+  ],
+  "Refresh": [
+    "Buscar de nuevo",
+    "Rescan",
+    "Buscar de novo",
+    "Actualiser",
+    "Rileva di nuovo"
+  ],
+  "Add": [
+    "+ Carpeta",
+    "+ Folder",
+    "+ Pasta",
+    "+ Dossier",
+    "+ Cartella"
+  ],
+  "Forget": [
+    "Olvidar ruta",
+    "Forget path",
+    "Esquecer caminho",
+    "Oublier le chemin",
+    "Dimentica percorso"
+  ],
+  "Check": [
+    "Comprobar",
+    "Check",
+    "Verificar",
+    "Vérifier",
+    "Verifica"
+  ],
+  "Restore": [
+    "Deshacer",
+    "Undo",
+    "Desfazer",
+    "Annuler l’installation",
+    "Ripristina"
+  ],
+  "Install": [
+    "Instalar o actualizar el mod",
+    "Install or update mod",
+    "Instalar ou atualizar o mod",
+    "Installer ou mettre à jour le mod",
+    "Installa o aggiorna la mod"
+  ],
+  "Online": [
+    "Consultar GitHub",
+    "Check GitHub",
+    "Consultar GitHub",
+    "Consulter GitHub",
+    "Controlla GitHub"
+  ],
+  "Published": [
+    "Versiones publicadas",
+    "Published versions",
+    "Versões publicadas",
+    "Versions publiées",
+    "Versioni pubblicate"
+  ],
+  "RemoteHelp": [
+    "Consulta versiones públicas sin enviar rutas ni descargar archivos del juego.",
+    "Checks public releases without sending paths or downloading game files.",
+    "Consulta versões públicas sem enviar caminhos ou baixar arquivos do jogo.",
+    "Vérifie les versions publiques sans envoyer les chemins ni télécharger de fichiers du jeu.",
+    "Verifica le versioni pubbliche senza inviare percorsi o scaricare file di gioco."
+  ],
+  "Busy": [
+    "Buscando actualizaciones…",
+    "Checking for updates…",
+    "Procurando atualizações…",
+    "Recherche de mises à jour…",
+    "Ricerca aggiornamenti…"
+  ],
+  "Offline": [
+    "Modo local. Puedes instalar y comprobar sin conexión.",
+    "Local mode. You can install and check offline.",
+    "Modo local. Você pode instalar e verificar sem conexão.",
+    "Mode local. Installation et vérification hors ligne disponibles.",
+    "Modalità locale. Puoi installare e verificare offline."
+  ],
+  "Unknown": [
+    "Sin datos",
+    "Unknown",
+    "Sem dados",
+    "Inconnue",
+    "Sconosciuta"
+  ],
+  "Missing": [
+    "Incompleto",
+    "Incomplete",
+    "Incompleto",
+    "Incomplet",
+    "Incompleto"
+  ],
+  "Absent": [
+    "Sin instalar",
+    "Not installed",
+    "Não instalado",
+    "Non installé",
+    "Non installato"
+  ],
+  "Review": [
+    "Revisar",
+    "Review",
+    "Revisar",
+    "À vérifier",
+    "Da verificare"
+  ],
+  "Empty": [
+    "Añade una carpeta de VISE o de versiones.",
+    "Add a VISE or versions folder.",
+    "Adicione uma pasta do VISE ou de versões.",
+    "Ajoutez un dossier VISE ou de versions.",
+    "Aggiungi una cartella VISE o delle versioni."
+  ],
+  "Select": [
+    "Selecciona la instalación que utilizas.",
+    "Select the installation you use.",
+    "Selecione a instalação que você usa.",
+    "Sélectionnez l’installation utilisée.",
+    "Scegli l’installazione che usi."
+  ],
+  "Choose": [
+    "Elige la carpeta de VISE, scripts o la carpeta que contiene las versiones.",
+    "Choose the VISE folder, scripts or the folder containing your versions.",
+    "Escolha a pasta do VISE, scripts ou a pasta que contém as versões.",
+    "Choisissez le dossier VISE, scripts ou le dossier contenant vos versions.",
+    "Scegli la cartella VISE, scripts o quella che contiene le versioni."
+  ],
+  "Ready": [
+    "VISE y Luau detectados",
+    "VISE and Luau detected",
+    "VISE e Luau detectados",
+    "VISE et Luau détectés",
+    "VISE e Luau rilevati"
+  ],
+  "Help": [
+    "Comprueba los archivos y el registro de la última sesión. Cierra el juego antes de instalar.",
+    "Check the files and the last session log. Close the game before installing.",
+    "Verifique os arquivos e o registro da última sessão. Feche o jogo antes de instalar.",
+    "Vérifiez les fichiers et le journal de la dernière session. Fermez le jeu avant l’installation.",
+    "Verifica i file e il registro dell’ultima sessione. Chiudi il gioco prima di installare."
+  ],
+  "Need": [
+    "Falta VISE o Luau",
+    "VISE or Luau missing",
+    "Falta VISE ou Luau",
+    "VISE ou Luau manquant",
+    "VISE o Luau mancante"
+  ],
+  "NeedHelp": [
+    "Instala VISE con Luau en este motor o elige la carpeta activa de scripts.",
+    "Install VISE with Luau for this engine or choose the active scripts folder.",
+    "Instale VISE com Luau neste motor ou escolha a pasta scripts ativa.",
+    "Installez VISE avec Luau pour ce moteur ou choisissez le dossier scripts actif.",
+    "Installa VISE con Luau per questo motore o scegli la cartella scripts attiva."
+  ],
+  "New": [
+    "Actualización disponible",
+    "Update available",
+    "Atualização disponível",
+    "Mise à jour disponible",
+    "Aggiornamento disponibile"
+  ],
+  "Source": [
+    "GitHub opcional · autor/repo",
+    "Optional GitHub · owner/repo",
+    "GitHub opcional · autor/repo",
+    "GitHub facultatif · auteur/repo",
+    "GitHub facoltativo · autore/repo"
+  ],
+  "Watch": [
+    "Guardar",
+    "Save",
+    "Salvar",
+    "Enregistrer",
+    "Salva"
+  ],
+  "Invalid": [
+    "Usa autor/repositorio o deja el campo vacío.",
+    "Enter owner/repository or leave blank.",
+    "Use autor/repositório ou deixe em branco.",
+    "Saisissez auteur/dépôt ou laissez vide.",
+    "Usa autore/repository o lascia vuoto."
+  ],
+  "Consent": [
+    "Se guardará una copia de los archivos que cambien. ¿Continuar?",
+    "Changed files will be backed up. Continue?",
+    "Os arquivos alterados terão cópia de segurança. Continuar?",
+    "Les fichiers modifiés seront sauvegardés. Continuer ?",
+    "Verrà creata una copia dei file modificati. Continuare?"
+  ],
+  "Undo": [
+    "¿Recuperar el estado anterior en esta carpeta?",
+    "Restore the previous state in this folder?",
+    "Restaurar o estado anterior nesta pasta?",
+    "Restaurer l’état précédent dans ce dossier ?",
+    "Ripristinare lo stato precedente in questa cartella?"
+  ],
+  "Done": [
+    "Archivos verificados. Entra en modo historia, espera 15 s y abre el móvil y pulsa F7.",
+    "Files verified. Enter story mode, wait 15 s, open the phone and press F7.",
+    "Arquivos verificados. Entre no modo história, aguarde 15 s, abra o celular e pressione F7.",
+    "Fichiers vérifiés. Lancez le mode histoire, attendez 15 s, ouvrez le téléphone et appuyez sur F7.",
+    "File verificati. Entra in modalità storia, attendi 15 s, apri il telefono e premi F7."
+  ],
+  "Restored": [
+    "Estado anterior recuperado.",
+    "Previous state restored.",
+    "Estado anterior restaurado.",
+    "État précédent restauré.",
+    "Stato precedente ripristinato."
+  ],
+  "Files": [
+    "archivos coinciden",
+    "matching files",
+    "arquivos coincidem",
+    "fichiers identiques",
+    "file corrispondenti"
+  ],
+  "NoLog": [
+    "Carga sin confirmar. Entra en modo historia y vuelve a comprobar.",
+    "Launch unconfirmed. Enter story mode and check again.",
+    "Inicialização não confirmada. Entre no modo história e verifique de novo.",
+    "Chargement non confirmé. Lancez le mode histoire et vérifiez à nouveau.",
+    "Avvio non confermato. Entra in modalità storia e verifica di nuovo."
+  ],
+  "Log": [
+    "Último registro",
+    "Last log",
+    "Último registro",
+    "Dernier journal",
+    "Ultimo registro"
+  ],
+  "Bank": [
+    "Banco",
+    "Bank",
+    "Banco",
+    "Banque",
+    "Banca"
+  ],
+  "Cash": [
+    "Efectivo",
+    "Cash",
+    "Dinheiro",
+    "Espèces",
+    "Contanti"
+  ],
+  "Icon": [
+    "Icono",
+    "Icon",
+    "Ícone",
+    "Icône",
+    "Icona"
+  ],
+  "Failure": [
+    "Operación detenida",
+    "Operation stopped",
+    "Operação interrompida",
+    "Opération interrompue",
+    "Operazione interrotta"
+  ],
+  "Settings": [
+    "No se han guardado las preferencias.",
+    "Preferences could not be saved.",
+    "Não foi possível salvar as preferências.",
+    "Impossible d’enregistrer les préférences.",
+    "Impossibile salvare le preferenze."
+  ],
+  "Generic": [
+    "Revisa el destino, los permisos y la copia de seguridad. Más información en la consola.",
+    "Check the path, permissions and backup. See console for details.",
+    "Confira o destino, permissões e backup. Consulte o console.",
+    "Vérifiez le chemin, les droits et la sauvegarde. Consultez la console.",
+    "Controlla percorso, permessi e backup. Dettagli nella console."
+  ],
+  "Duplicate": [
+    "Hay una copia duplicada de Rent Mod o Leonida Properties en scripts.",
+    "Duplicate Rent Mod or Leonida Properties in scripts.",
+    "Há outra cópia de Rent Mod ou Leonida Properties em scripts.",
+    "Doublon de Rent Mod ou Leonida Properties dans scripts.",
+    "Copia duplicata di Rent Mod o Leonida Properties in scripts."
+  ],
+  "Disabled": [
+    "Activa enable_luau_watch en vise.ini.",
+    "Enable enable_luau_watch in vise.ini.",
+    "Ative enable_luau_watch em vise.ini.",
+    "Activez enable_luau_watch dans vise.ini.",
+    "Attiva enable_luau_watch in vise.ini."
+  ],
+  "Close": [
+    "Cierra el juego y vuelve a intentarlo.",
+    "Close the game and retry.",
+    "Feche o jogo e tente de novo.",
+    "Fermez le jeu et réessayez.",
+    "Chiudi il gioco e riprova."
+  ],
+  "Drift": [
+    "Se detectaron cambios locales. Se conservan tus archivos.",
+    "Local changes detected. Your files were preserved.",
+    "Alterações locais detectadas. Seus arquivos foram mantidos.",
+    "Modifications locales détectées. Vos fichiers ont été conservés.",
+    "Rilevate modifiche locali. File conservati."
+  ],
+  "NoUndo": [
+    "No hay instalación anterior registrada aquí.",
+    "No previous installation recorded here.",
+    "Não há instalação anterior registrada aqui.",
+    "Aucune installation antérieure enregistrée ici.",
+    "Nessuna installazione precedente registrata qui."
+  ],
+  "Corrupt": [
+    "Vuelve a descargar y extraer el ZIP completo fuera del juego.",
+    "Download and extract the full ZIP again outside the game folder.",
+    "Baixe e extraia todo o ZIP novamente fora do jogo.",
+    "Téléchargez et extrayez à nouveau tout le ZIP hors du jeu.",
+    "Scarica ed estrai di nuovo lo ZIP completo fuori dalla cartella del gioco."
+  ],
+  "PathError": [
+    "Selecciona una carpeta local real y vuelve a buscar.",
+    "Select a real local folder and rescan.",
+    "Escolha uma pasta local real e busque de novo.",
+    "Choisissez un dossier local réel et actualisez.",
+    "Scegli una cartella locale reale e ripeti la ricerca."
+  ]
+}

@@ -1,14 +1,15 @@
 ﻿#requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet('Menu','List','Updates','Check','Install','Restore')]
+    [ValidateSet('Menu','List','Updates','Check','Install','Restore','Library','Inspect')]
     [string]$Action = 'Menu',
-    [string]$Path
+    [string]$Path,
+    [string]$ExpectedRoot
 )
 $ErrorActionPreference = 'Stop'
 $files = @('rent_mod.luau','lib/rent_phone.luau','lib/rent_streets.luau',
            'lib/rent_gangs.luau','rent/icon.png','rent/lp03_font.png')
-$release = '0.5.2'
+$release = '0.6.0'
 $packaged = [IO.Directory]::Exists((Join-Path $PSScriptRoot 'scripts'))
 $windowsHost = $env:OS -eq 'Windows_NT'
 
@@ -41,16 +42,48 @@ function Get-LpNativeRoot([string]$Dir) {
     return $Dir
 }
 
-function Find-LpRunners {
-    # No disk-wide scan. Other ports are selected by folder, with the same checks.
+function Test-LpLocalFolder([string]$Dir) {
+    if ($windowsHost -and $Dir -notmatch '^[a-zA-Z]:[\\/]') { return $false }
+    return [IO.Directory]::Exists($Dir) -and
+        !([IO.File]::GetAttributes($Dir) -band [IO.FileAttributes]::ReparsePoint)
+}
+
+# Discover version trees without walking unrelated folders recursively.
+function Find-LpTree([string]$Dir) {
+    if (!(Test-LpLocalFolder $Dir)) { return }
+    $nodes = @($Dir)
+    foreach ($child in @('versions','builds','launcher/versions','native','bin')) {
+        $sub = Join-Path $Dir $child
+        if (Test-LpLocalFolder $sub) { $nodes += $sub }
+    }
+    foreach ($node in $nodes) {
+        $paths = @($node)
+        if ((Split-Path -Leaf $node) -in @('versions','builds') -or $node -eq $Dir) {
+            $paths += @(Get-ChildItem -LiteralPath $node -Directory -ErrorAction SilentlyContinue |
+                Where-Object { $_.Name -match '^v?\d+\.' -or (Split-Path -Leaf $node) -in @('versions','builds') } |
+                Select-Object -ExpandProperty FullName)
+        }
+        foreach ($candidate in $paths) {
+            try {
+                if (!(Test-LpLocalFolder $candidate)) { continue }
+                $resolved = Resolve-LpRoot $candidate
+                if ((Test-LpRuntime $resolved) -or [IO.File]::Exists((Join-Path $resolved 'suspect-classic.exe')) -or
+                    [IO.File]::Exists((Join-Path $resolved 'suspect-native.exe')) -or
+                    [IO.File]::Exists((Join-Path $resolved 'scripts/rent_mod.luau'))) { $resolved }
+            } catch { continue }
+        }
+    }
+}
+
+function Find-LpRunners([string[]]$Extra = @()) {
     $candidates = @()
-    foreach ($base in @($env:LOCALAPPDATA,$env:APPDATA)) {
+    foreach ($base in (@($env:LOCALAPPDATA,$env:APPDATA) | Sort-Object -Unique)) {
         if (!$base) { continue }
         foreach ($group in @('Suspect/versions','VIctorySuspect/versions','VIctoryBogdy/launcher/versions')) {
             $candidates += @(Get-ChildItem -LiteralPath (Join-Path $base $group) -Directory -ErrorAction SilentlyContinue |
                 Select-Object -ExpandProperty FullName)
         }
-        foreach ($folder in @('Suspect/native','VIctorySuspect/native','VODKA','app.skuza.vodka','app.tequila.launcher')) {
+        foreach ($folder in @('Suspect/native','VIctorySuspect/native','VODKA','app.skuza.vodka','app.vglalala.vodka-rdna','Tequila','app.tequila.launcher')) {
             $dir = Join-Path $base $folder
             if ((Test-LpRuntime $dir) -or [IO.File]::Exists((Join-Path $dir 'suspect-native.exe'))) {
                 $candidates += Get-LpNativeRoot $dir
@@ -58,21 +91,54 @@ function Find-LpRunners {
             $config = Join-Path $dir 'launcher-config.json'
             if (![IO.File]::Exists($config)) { continue }
             try {
-                $exe = ([IO.File]::ReadAllText($config) | ConvertFrom-Json).paths.larpExe
-                if ($exe -and $exe -match '^[a-zA-Z]:[\\/]' -and [IO.File]::Exists($exe)) {
-                    $candidates += [IO.Path]::GetDirectoryName($exe)
+                $settings = [IO.File]::ReadAllText($config) | ConvertFrom-Json
+                foreach ($entry in @($settings.paths,$settings)) {
+                    foreach ($key in @('larpExe','larp_exe','vodkaExe','vodka_exe','exePath','exe_path')) {
+                        $exe = $entry.$key
+                        if ($exe -is [string] -and $exe -match '^[a-zA-Z]:[\\/]' -and [IO.File]::Exists($exe)) {
+                            $candidates += [IO.Path]::GetDirectoryName($exe)
+                        }
+                    }
                 }
             } catch { Write-Warning "No se pudo leer $config" }
         }
         foreach ($dir in Get-ChildItem -LiteralPath $base -Directory -ErrorAction SilentlyContinue) {
-            if (Test-LpRuntime $dir.FullName) { $candidates += $dir.FullName }
+            if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+            if ((Test-LpRuntime $dir.FullName) -or (Test-LpRuntime (Join-Path $dir.FullName 'VISE-Hook'))) {
+                $candidates += $dir.FullName
+            }
+            foreach ($group in 'versions','builds') {
+                $tree = Join-Path $dir.FullName $group
+                if ([IO.Directory]::Exists($tree)) { $candidates += @(Find-LpTree $tree) }
+            }
         }
     }
-    $candidates | Sort-Object -Unique
+    foreach ($added in $Extra) {
+        if ($windowsHost -and $added -notmatch '^[a-zA-Z]:[\\/].+') { continue }
+        if (Test-LpLocalFolder $added) {
+            $candidates += $added
+            $candidates += @(Find-LpTree $added)
+        }
+        $parent = Split-Path -Parent $added
+        if ($parent -and ((Split-Path -Leaf $parent) -in @('versions','builds') -or
+            (Split-Path -Leaf $added) -match '^v?\d+\.')) {
+            $candidates += @(Find-LpTree $parent)
+        }
+    }
+    $candidates | Sort-Object -Unique | ForEach-Object {
+        try {
+            if ($_ -in $Extra -and (Test-LpRuntime $_)) { Assert-LpPlain $_; $_ }
+            else { Resolve-LpRoot $_ }
+        } catch { return }
+    } | Sort-Object -Unique
 }
 
 function Get-LpVersion([string]$Value) {
-    if ($Value -match '^v?(\d{1,6}\.\d{1,6}\.\d{1,6})(?:\.0)?$') { return [version]$Matches[1] }
+    if ($Value.Trim() -match '^v?(\d{1,6}\.\d{1,6})(?:\.(\d{1,6}))?(?:\.(\d{1,6}))?$') {
+        $v = $Matches[1] + '.' + [int]$Matches[2]
+        if ([int]$Matches[3] -gt 0) { $v += '.' + $Matches[3] }
+        return [version]$v
+    }
 }
 
 function Get-LpManifestVersion([string]$File) {
@@ -84,19 +150,20 @@ function Get-LpManifestVersion([string]$File) {
 function Get-LpInfo([string]$Dir) {
     $engine = 'Port'
     $version = $null
-    $native = Join-Path $Dir 'suspect-native.exe'
-    if (![IO.File]::Exists($native) -and (Split-Path -Leaf $Dir) -eq 'native') {
-        $native = Join-Path (Split-Path -Parent $Dir) 'suspect-native.exe'
+    $hostDir = if ((Split-Path -Leaf $Dir) -eq 'VISE-Hook') { Split-Path -Parent $Dir } else { $Dir }
+    $native = Join-Path $hostDir 'suspect-native.exe'
+    if (![IO.File]::Exists($native) -and (Split-Path -Leaf $hostDir) -eq 'native') {
+        $native = Join-Path (Split-Path -Parent $hostDir) 'suspect-native.exe'
     }
     if ([IO.File]::Exists($native)) {
         $engine = 'Native'
         try { $version = Get-LpVersion ([Diagnostics.FileVersionInfo]::GetVersionInfo($native).FileVersion) } catch {}
-    } elseif ([IO.File]::Exists((Join-Path $Dir 'suspect-classic.exe')) -or
+    } elseif ([IO.File]::Exists((Join-Path $hostDir 'suspect-classic.exe')) -or
               $Dir -match '[\\/](VIctory)?Suspect[\\/]versions[\\/]v?\d+\.') {
         $engine = 'Classic'
-        $version = Get-LpManifestVersion (Join-Path $Dir 'build-info.json')
-        if (!$version) { $version = Get-LpVersion (Split-Path -Leaf $Dir) }
     }
+    if (!$version) { $version = Get-LpManifestVersion (Join-Path $hostDir 'build-info.json') }
+    if (!$version) { $version = Get-LpVersion (Split-Path -Leaf $hostDir) }
     $runtime = Test-LpRuntime $Dir
     $vise = if ($runtime) { Get-LpManifestVersion (Join-Path $Dir 'vise-bundle.json') }
     $mainFile = Join-Path $Dir 'scripts/rent_mod.luau'
@@ -120,22 +187,34 @@ function Show-LpComparison([string]$Name, $Local, $Remote) {
     Write-Host "  $Name   $Remote   $status"
 }
 
+function Get-LpPublished([string]$Repo) {
+    if ($Repo -notmatch '^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}\z') {
+        throw 'Repositorio no válido.'
+    }
+    $info = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -TimeoutSec 6 -MaximumRedirection 0 -UserAgent "Leonida-Properties/$release"
+    $result = @{Version=Get-LpVersion $info.tag_name}
+    if ($Repo -eq 'DKSus17/Suspect') {
+        foreach ($asset in $info.assets) {
+            if ($asset.name -match '^Suspect-(Classic|Native)-v?(\d+(?:\.\d+){1,3})\.(?:zip|exe|7z)$') {
+                $engine = $Matches[1]
+                $build = Get-LpVersion $Matches[2]
+                if ($build -and $build -gt $result[$engine]) { $result[$engine] = $build }
+            }
+        }
+    }
+    return $result
+}
+
 function Show-LpUpdates($Ports) {
     Write-Host 'Consultando versiones públicas en GitHub. No se descargan instaladores.'
     foreach ($repo in @('DKSus17/Suspect','letilav0/VISE','Viztay/Leonida-Properties')) {
         try {
-            $info = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -TimeoutSec 6 -UserAgent "Leonida-Properties/$release"
-            $published = Get-LpVersion $info.tag_name
+            $info = Get-LpPublished $repo
+            $published = $info.Version
             if ($repo -eq 'DKSus17/Suspect') {
                 Write-Host "Suspect   $published"
                 foreach ($engine in @('Classic','Native')) {
-                    $remote = $null
-                    foreach ($asset in $info.assets) {
-                        if ($asset.name -match "^Suspect-$engine-(\d+\.\d+\.\d+)\.(zip|exe)$") {
-                            $remote = Get-LpVersion $Matches[1]
-                            break
-                        }
-                    }
+                    $remote = $info[$engine]
                     $local = $Ports | Where-Object Engine -eq $engine | Sort-Object Version -Descending | Select-Object -First 1
                     Show-LpComparison $engine $local.Version $remote
                 }
@@ -183,7 +262,7 @@ function Get-LpSource([string]$Rel) {
     return Join-Path $PSScriptRoot ([IO.Path]::GetFileName($Rel))
 }
 
-function Show-LpLog([string]$Dir) {
+function Show-LpLog([string]$Dir, [switch]$Report) {
     $log = Join-Path $Dir 'vise.log'
     if (![IO.File]::Exists($log)) {
         Write-Host 'Aún no hay vise.log. Abre el modo historia y vuelve a comprobar.'
@@ -196,6 +275,7 @@ function Show-LpLog([string]$Dir) {
         $stamp = [IO.File]::GetLastWriteTime($log).ToString('yyyy-MM-dd HH:mm')
         $loaded = $false
         $balance = $null
+        $bank = $cash = $null
         $icon = $false
         # A previous launch or a hot reload must not supply a stale success.
         $stream = [IO.File]::Open($log, 'Open', 'Read', 'ReadWrite, Delete')
@@ -204,6 +284,7 @@ function Show-LpLog([string]$Dir) {
             if ($line -match 'vise_core bootstrap started|Rent: .*Leonida Properties .* loaded:') {
                 $loaded = $line.Contains("Leonida Properties $release loaded:")
                 $balance = $null
+                $bank = $cash = $null
                 $icon = $false
             } elseif ($loaded -and $line -match 'Rent: LP050 banco=(BuckMe|ADD_CASH) saldo=(true|false) efectivo=(true|false)') {
                 $bank = if ($Matches[2] -eq 'true') { 'OK' } else { 'sin lectura' }
@@ -212,6 +293,9 @@ function Show-LpLog([string]$Dir) {
             } elseif ($loaded -and $line.Contains('Rent: LP04 icono registrado id=')) {
                 $icon = $true
             }
+        }
+        if ($Report) {
+            return [pscustomobject]@{Stamp=$stamp;Loaded=$loaded;Bank=($bank -eq 'OK');Cash=($cash -eq 'OK');Icon=$icon}
         }
         Write-Host "Último registro de VISE ($stamp)"
         if (!$loaded) { Write-Host "Sin confirmación de carga de Leonida Properties $release."; return }
@@ -249,6 +333,7 @@ function Assert-LpSources {
 }
 
 function Assert-LpClosed([string]$Dir) {
+    if ((Split-Path -Leaf $Dir) -eq 'VISE-Hook') { $Dir = Split-Path -Parent $Dir }
     $parent = Split-Path -Parent $Dir
     $launcher = if ((Split-Path -Leaf $Dir) -eq 'native') { Join-Path $parent 'suspect-native.exe' }
     $inner = if ([IO.File]::Exists((Join-Path $Dir 'suspect-native.exe'))) { Join-Path $Dir 'native' }
@@ -334,7 +419,8 @@ function Invoke-LpChange([bool]$Restore) {
     else { Write-Host 'Abre el modo historia y espera 15 segundos. Busca Propiedades en el móvil.' }
 }
 
-Write-Host "  LEONIDA PROPERTIES   /   $release   /   INSTALADOR R2   /   VIZTAY" -ForegroundColor Cyan
+if ($Action -eq 'Library') { return }
+Write-Host "  LEONIDA PROPERTIES   /   $release   /   INSTALADOR R3   /   VIZTAY" -ForegroundColor Cyan
 while ($Action -in @('List','Updates') -or ($Action -eq 'Menu' -and !$Path)) {
     $runners = @(Find-LpRunners)
     $ports = @($runners | ForEach-Object { Get-LpInfo $_ })
@@ -371,7 +457,11 @@ while ($Action -in @('List','Updates') -or ($Action -eq 'Menu' -and !$Path)) {
     } else { throw 'Selección no válida.' }
 }
 if (!$Path) { throw 'Indica -Path con la carpeta de VISE o scripts.' }
+if ($ExpectedRoot -and $Path -eq $ExpectedRoot -and [IO.Directory]::Exists((Join-Path $Path 'scripts'))) {
+    $Path = Join-Path $Path 'scripts'
+}
 $root = Resolve-LpRoot $Path
+if ($ExpectedRoot -and $root -ne $ExpectedRoot) { throw 'El destino ha cambiado. Vuelve a detectar.' }
 $scripts = Join-Path $root 'scripts'
 $history = Join-Path $root '.Leonida-Properties'
 foreach ($dir in @($scripts,$history,(Join-Path $scripts 'rent'),(Join-Path $scripts 'lib'))) {
@@ -420,4 +510,7 @@ foreach ($other in Get-ChildItem -LiteralPath $scripts -Filter '*.luau' -File -E
 Assert-LpSources
 Write-Host 'VISE, complemento Luau y archivos de origen detectados. Comprueba la carga en vise.log.' -ForegroundColor Cyan
 if ($Action -eq 'Check') { Show-LpLog $root }
+if ($Action -eq 'Inspect') {
+    return [pscustomobject]@{CountOK=$same;Log=(Show-LpLog $root -Report)}
+}
 if ($Action -eq 'Install') { Invoke-LpChange $false }

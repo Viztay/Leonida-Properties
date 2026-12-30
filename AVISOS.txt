@@ -1,9 +1,9 @@
-﻿LEONIDA PROPERTIES 0.5.2
+﻿LEONIDA PROPERTIES 0.6.0
 Procedencia de los componentes
 
 Adaptación, integración con VIctory Suspect, interfaz y localización de Leonida Properties por Viztay.
 
-La ilustración promocional de la 0.5.0 se ha creado con IA. Las dos pantallas de menu-0.5.0.svg proceden de una simulación de la interfaz del mod.
+Launcher.png muestra la interfaz del instalador con datos de ejemplo. La ilustración de la 0.5.0 conservada en el repositorio se creó con IA. Las dos pantallas de menu-0.5.0.svg proceden de una simulación de la interfaz del mod.
 
 1. Rent Mod
 

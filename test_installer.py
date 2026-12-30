@@ -100,18 +100,22 @@ with tempfile.TemporaryDirectory() as work:
     assert not (newest / "scripts").exists()
     invoke("Install", classic)
     assert len(snapshot(classic / "scripts")) == 6
-    evidence = (b"[INFO] Rent: LP04 Leonida Properties 0.5.2 loaded: 511 properties\n"
+    evidence = (b"[INFO] Rent: LP04 Leonida Properties 0.6.0 loaded: 511 properties\n"
                 b"[INFO] Rent: LP050 banco=BuckMe saldo=true efectivo=false\n"
                 b"[INFO] Rent: LP04 icono registrado id=17\n")
     write(classic / "vise.log", evidence)
     report = invoke("Check", classic)
     assert "Banco (BuckMe) OK" in report and "Efectivo sin lectura" in report
     assert "Icono de Propiedades registrado" in report
+    subprocess.run(["powershell.exe", "-NoProfile", "-STA", "-ExecutionPolicy", "Bypass",
+                    "-File", str(Path(__file__).with_name("test_launcher.ps1")),
+                    str(pkg), str(classic)], env=env, check=True, timeout=40)
+    assert not (work / "Leonida-Properties/launcher.json").exists()
     write(classic / "scripts/VCRB_English.luau", b"-- VCRB")
     assert "Real Badges detectado" in invoke("Check", classic)
     write(classic / "scripts/otro.luau", b"-- Leonida Properties 0.4.0")
     assert "Posible copia" in invoke("Install", classic, False)
-    assert "LP 0.5.2" in invoke("List")
+    assert "LP 0.6.0" in invoke("List")
     (classic / "scripts/otro.luau").unlink()
     write(classic / "vise.log", evidence + b"[INFO] vise_core bootstrap started\n")
     assert "Banco (BuckMe) OK" not in invoke("Check", classic)

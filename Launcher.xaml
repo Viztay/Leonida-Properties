@@ -1,0 +1,100 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="884" Height="706" MinWidth="740" MinHeight="480" WindowStartupLocation="CenterScreen"
+        Background="#0C1922" Foreground="#F6F4ED" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="#243D4C"/><Setter Property="Foreground" Value="#F6F4ED"/>
+   <Setter Property="Cursor" Value="Hand"/><Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Padding" Value="16,9"/><Setter Property="MinHeight" Value="36"/>
+   <Setter Property="Template">
+    <Setter.Value><ControlTemplate TargetType="Button">
+     <Border x:Name="Box" CornerRadius="7" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+      <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" RecognizesAccessKey="True"/>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Opacity" Value=".77"/></Trigger>
+      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="#FAAD66"/><Setter TargetName="Box" Property="BorderThickness" Value="2"/></Trigger>
+      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value=".44"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="ListBoxItem">
+   <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+    <Border x:Name="Row" Background="#152B38" Padding="16,10" CornerRadius="5" Margin="0,1">
+     <ContentPresenter/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="#244458"/></Trigger>
+     <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="#205354"/><Setter Property="Foreground" Value="#9AF7DB"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+ </Window.Resources>
+ <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <StackPanel x:Name="Panel" Margin="30,22,30,22">
+   <DockPanel>
+    <ComboBox x:Name="Language" DockPanel.Dock="Right" Width="136" Height="34" Padding="10,5" VerticalAlignment="Center" FontWeight="SemiBold"/>
+    <Border Background="#65E3C0" Width="54" Height="54" CornerRadius="14" Margin="0,0,15,0">
+     <Path Stroke="#0D2934" StrokeThickness="2.8" StrokeLineJoin="Round" StrokeEndLineCap="Round" StrokeStartLineCap="Round"
+           HorizontalAlignment="Center" VerticalAlignment="Center" Data="M 1,31 L 32,31 M 5,31 L 5,12 16,5 16,31 M 16,13 L 28,18 28,31 M 10,17 L 10,19 M 10,23 L 10,25 M 22,24 L 22,31"/>
+    </Border>
+    <StackPanel>
+     <TextBlock Text="Leonida Properties" FontSize="28" FontWeight="Bold"/>
+     <TextBlock x:Name="Build" Foreground="#71DFC2" FontWeight="SemiBold" FontSize="12"/>
+    </StackPanel>
+   </DockPanel>
+   <Border Background="#182F3D" CornerRadius="9" Padding="17,12" Margin="0,19,0,18">
+    <StackPanel>
+     <DockPanel>
+      <CheckBox x:Name="Online" DockPanel.Dock="Right" Foreground="#D7E1E7" VerticalContentAlignment="Center" FontSize="13"/>
+      <TextBlock x:Name="Published" FontWeight="SemiBold" Foreground="#FCBD80"/>
+     </DockPanel>
+     <TextBlock x:Name="Remote" TextWrapping="Wrap" FontSize="15" Margin="0,6,0,0"/>
+    </StackPanel>
+   </Border>
+   <DockPanel>
+    <Button x:Name="Add" DockPanel.Dock="Right" Margin="9,0,0,0"/>
+    <Button x:Name="Refresh" DockPanel.Dock="Right"/>
+    <TextBlock x:Name="Local" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+   </DockPanel>
+   <UniformGrid Columns="4" Margin="16,14,32,5" TextElement.Foreground="#A9C0CE" TextElement.FontSize="12">
+    <TextBlock x:Name="Engine"/><TextBlock x:Name="Version"/><TextBlock Text="VISE + Luau"/><TextBlock Text="Leonida Properties"/>
+   </UniformGrid>
+   <Grid Height="134">
+    <ListBox x:Name="Ports" Background="#112530" Foreground="#E8EFF1" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
+     <ListBox.ItemTemplate><DataTemplate>
+      <UniformGrid Columns="4" ToolTip="{Binding Dir}">
+       <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+       <TextBlock Text="{Binding Ver}"/><TextBlock Text="{Binding Loader}"/><TextBlock Text="{Binding Installed}"/>
+      </UniformGrid>
+     </DataTemplate></ListBox.ItemTemplate>
+    </ListBox>
+    <TextBlock x:Name="Empty" IsHitTestVisible="False" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#C5D6DE" TextWrapping="Wrap"/>
+   </Grid>
+   <DockPanel Margin="0,9,0,0">
+    <Button x:Name="Forget" Padding="10,4" DockPanel.Dock="Right" MinHeight="27" FontSize="12" Margin="8,0,0,0"/>
+    <TextBlock x:Name="Location" FontSize="13" Foreground="#ABC3D2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+   </DockPanel>
+   <DockPanel x:Name="Custom" Margin="0,9,0,0" Visibility="Collapsed">
+    <Button x:Name="Watch" DockPanel.Dock="Right" Padding="12,4" MinHeight="30"/>
+    <TextBlock x:Name="Source" VerticalAlignment="Center" Margin="0,0,12,0"/>
+    <TextBox x:Name="Repository" VerticalContentAlignment="Center" Padding="6,3" Margin="0,0,8,0" MaxLength="140"/>
+   </DockPanel>
+   <Border Background="#152B38" CornerRadius="9" Padding="16,12" Margin="0,14,0,16" MinHeight="90">
+    <StackPanel>
+     <TextBlock x:Name="Summary" FontWeight="SemiBold" FontSize="16" Foreground="#78EACA" TextWrapping="Wrap"/>
+     <TextBlock x:Name="Detail" TextWrapping="Wrap" Foreground="#D1DDE6" Margin="0,5,0,0"/>
+    </StackPanel>
+   </Border>
+   <DockPanel>
+    <Button x:Name="Install" DockPanel.Dock="Right" Foreground="#0B2C32" Background="#65E3C0" Padding="25,12" FontSize="16"/>
+    <Button x:Name="Check" DockPanel.Dock="Left" Margin="0,0,9,0"/>
+    <Button x:Name="Restore" DockPanel.Dock="Left"/>
+    <Grid/>
+   </DockPanel>
+  </StackPanel>
+ </ScrollViewer>
+</Window>

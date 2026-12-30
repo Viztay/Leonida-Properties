@@ -1,4 +1,4 @@
--- Leonida Properties UI 0.5.2 (Viztay), compatible with LP04. Base: Rent Mod by extralifemike.
+-- Leonida Properties UI 0.6.0 (Viztay), compatible with LP04. Base: Rent Mod by extralifemike.
 -- rent_mod.luau loads this with require() and hands it a context table (ctx) with its data and actions.
 --
 -- Phone pages:
@@ -890,7 +890,7 @@ function M.screenStep(ctx, ped, open)
     spriteCount, M.overLimit = 0, false
     local r = C.nav.current
     M.wp = r and r.state=="ok" and r.p.id or nil
-    if open then once("patch04", "LP04 interfaz 0.5.2 activa") end
+    if open then once("patch04", "LP04 interfaz 0.6.0 activa") end
     if not open then
         if M.wasOpen then
             M.wasOpen, M.live = false, false

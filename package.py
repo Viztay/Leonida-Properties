@@ -4,12 +4,13 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
-RELEASE = "0.5.2"
+RELEASE = "0.6.0"
 ARCHIVE = ROOT.parent / f"Leonida-Properties-{RELEASE}.zip"
 PAYLOAD = ("rent_mod.luau", "lib/rent_phone.luau", "lib/rent_streets.luau",
            "lib/rent_gangs.luau", "rent/icon.png", "rent/lp03_font.png")
-FILES = ("Instalar.ps1", "Instalar.cmd", "LEEME.txt", "README.md", "LICENSE",
-         "AVISOS.txt", "menu-0.5.0.svg", "Leonida-Properties-0.5.0.png")
+FILES = ("Launcher.ps1", "Launcher.xaml", "Languages.json",
+         "Instalar.ps1", "Instalar.cmd", "LEEME.txt", "README.md", "LICENSE",
+         "AVISOS.txt", "menu-0.5.0.svg", "Launcher.png")
 
 
 def build(dest):

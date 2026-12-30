@@ -1,69 +1,61 @@
 # Leonida Properties
 
-**0.5.2 · Instalador R2 · PC · Modo historia · Adaptación de Viztay**
+**0.6.0 · Launcher en cinco idiomas · PC · Modo historia · Adaptación de Viztay**
 
-[**Descargar el ZIP 0.5.2**](https://github.com/Viztay/Leonida-Properties/releases/download/0.5.2/Leonida-Properties-0.5.2.zip) · [Instalar](#instalación) · [Controles](#controles) · [Compatibilidad](#compatibilidad) · [Solución de problemas](#solución-de-problemas)
-
-![Ilustración promocional de Leonida Properties 0.5.0. Un café al atardecer y la llave de tu próximo negocio.](Leonida-Properties-0.5.0.png)
-
-**¿Te gastarías 180.000 $ en una cafetería?** En Capri, Volcano Coffee Co. paga 7.200 $ por día de juego. A los 15 cobros habrás recuperado el 60 % del precio. Con 10 más, el café se habrá pagado solo.
+[**Descargar Leonida Properties 0.6.0**](https://github.com/Viztay/Leonida-Properties/releases/download/0.6.0/Leonida-Properties-0.6.0.zip) · [Instalar](#instalación) · [Controles](#controles) · [Compatibilidad](#compatibilidad) · [Solución de problemas](#solución-de-problemas)
 
 Elige entre **511 negocios**, marca la ruta desde el móvil y paga con **efectivo o banco**. En **Mías** puedes consultar las rentas, ver cuánto te falta para recuperar la inversión y vender por el 50 % del precio.
 
-## Novedades de la 0.5.2
+**¿Te gastarías 180.000 $ en una cafetería?** En Capri, Volcano Coffee Co. paga 7.200 $ por día de juego. A los 15 cobros habrás recuperado el 60 % del precio. Con 10 más, el café se habrá pagado solo.
 
-- **Pulsa la letra O para alternar entre banco y efectivo.** En Native 3.2.0, la tecla anterior también abría la pausa. El móvil y la vista compacta muestran el nuevo control. En mando se mantienen **A** y **Cruz**.
-- La ficha de compra distingue «1 día» de «2 días» al mostrar el plazo de amortización.
+## Nuevo launcher de Windows
 
-## Instalador R2 y accesos rápidos
+![Vista previa del launcher con Classic y Native en carpetas de ejemplo](Launcher.png)
 
-- El instalador distingue **Classic y Native**, muestra la versión local del motor y reconoce el mod instalado. Pulsa **A** para consultar actualizaciones o **R** para volver a buscar carpetas.
-- La opción **1** revisa los archivos y consulta el último registro de VISE para saber si el mod arrancó, si registró el icono y qué cuentas pudo leer al iniciar.
-- **F7** queda para Propiedades. El mod ignora **Mayús+F7**, que usa Real Badges 2.6, y **Ctrl+F7**.
-- La lista ajusta el número de filas para evitar que se corte el texto del móvil. La app reserva margen para otros elementos de pantalla y puede pasar a la vista compacta si la ficha es demasiado larga.
-- Si BuckMe devuelve un error al consultar la cuenta, el pago bancario queda desactivado. Puedes elegir **efectivo** si la cartera está disponible. Las ventas y rentas requieren banco.
+*Vista previa con datos de ejemplo. Las versiones disponibles se consultan al abrir el launcher.*
 
-## Tu cartera de negocios
-
-- **Dos saldos en la misma ficha.** Compara cuánto te quedaría al pagar con cada uno. Si te falta dinero, verás cuánto. El mod nunca suma las dos cuentas para completar el pago.
-- **Confirmación con cuenta atrás.** El importe, el negocio y la forma de pago deben coincidir en las dos pulsaciones. Cambiar de método cancela la confirmación.
-- **Progreso por negocio.** La ficha muestra el porcentaje recuperado y los cobros pendientes. Una vez amortizado, muestra el beneficio acumulado por rentas.
-- **Instalador reversible.** Comprueba la carpeta de VISE, conserva los archivos anteriores y verifica los seis archivos del mod. Admite rutas personalizadas.
-- **Vista compacta.** Si el port dispone de HUD pero carece de la interfaz del móvil, abre Propiedades con **F7**.
-
-![Simulación del pago en efectivo de Volcano Coffee Co. y de su ficha tras 15 cobros](menu-0.5.0.svg)
-
-*Simulación de la interfaz con datos de ejemplo. La ilustración de portada se ha creado con IA.*
+- **Cinco idiomas** para instalar, comprobar y deshacer los cambios. Elige español, inglés, portugués, francés o italiano. La app del móvil y la consola siguen en español.
+- **Detección de versiones** de Classic y Native por separado. El launcher recuerda las rutas personalizadas y busca versiones nuevas sin una lista fija de números admitidos.
+- **Comprobación de VISE y Luau** en el destino. Revisa los seis archivos y el registro de la última sesión para ver si el mod arrancó, registró el icono y leyó los saldos.
+- **Copia de seguridad y restauración** por instalación. Cada cambio en el juego requiere tu confirmación en el launcher. También puedes usarlo sin conexión.
 
 ## Instalación
 
-1. Cierra el juego, guarda una copia de tu partida y descarga **Leonida-Properties-0.5.2.zip** desde [Releases](https://github.com/Viztay/Leonida-Properties/releases/latest). Extrae todo el ZIP **fuera del juego**.
-2. En Windows, abre **Instalar.cmd**. Elige la versión del port que realmente ejecutas o **M** para buscar la carpeta de VISE. Puedes seleccionar su carpeta `scripts`.
-3. Usa **1 · Comprobar** para revisar el destino sin escribir. Para aplicar los cambios, abre el instalador y elige **2 · Instalar o actualizar**. Repite el proceso para cada instalación que tenga su propia carpeta de scripts.
-4. Entra en modo historia, espera unos **15 segundos** y abre **Propiedades** en el móvil. Si no ves el icono, prueba **F7** con el móvil abierto.
+1. Cierra el juego, guarda una copia de tu partida y descarga **Leonida-Properties-0.6.0.zip** desde [Releases](https://github.com/Viztay/Leonida-Properties/releases/latest). Extrae todo el ZIP **fuera del juego**.
+2. En Windows abre **Instalar.cmd**. Selecciona tu idioma y el motor que ejecutas. Si falta tu instalación, pulsa **+ Carpeta** y elige la raíz de VISE o su carpeta `scripts`.
+3. Comprueba la ruta bajo la lista. Usa **Comprobar** para revisar el destino sin instalar. Pulsa **Instalar o actualizar el mod** y confirma la ruta. Repite el proceso para cada instalación que tenga su propia carpeta de scripts.
+4. Entra en modo historia, espera unos **15 segundos** y abre **Propiedades** en el móvil. Si falta el icono, prueba **F7** con el móvil abierto. Vuelve a **Comprobar** para revisar el último `vise.log`.
 
-El instalador solo gestiona los seis archivos de la tabla. Antes de cambiarlos hace una copia en `.Leonida-Properties` junto a `scripts`. Para volver a la versión anterior o retirar una instalación nueva, usa **3 · Deshacer última instalación**. Si has editado algún archivo, la restauración se detendrá para conservar tus cambios. Las partidas y los datos de `scripts/.data` quedan fuera de la restauración.
+El launcher usa Windows PowerShell 5.1 y WPF. Si no se abre, ejecuta `Instalar.cmd console` en la carpeta extraída. La consola permite elegir una ruta con **+ Carpeta**, comprobar con **1**, instalar con **2** y deshacer con **3**.
 
-### Suspect 3.2.0
+El instalador solo gestiona los seis archivos de la tabla de instalación manual. Antes de cambiarlos hace una copia en `.Leonida-Properties` junto a `scripts`. Para volver al estado anterior o retirar una instalación nueva, usa **Deshacer**. Si has editado algún archivo, la restauración se detendrá para conservar tus cambios. Las partidas y los datos de `scripts/.data` quedan fuera de la copia.
 
-[Suspect 3.2.0](https://github.com/DKSus17/Suspect/releases/tag/v3.2.0) actualiza el launcher y **Native a 3.2.0**. **Classic sigue en 3.1.0**. Abre una vez el motor que quieras usar, ciérralo e instala [VISE con Luau](https://github.com/letilav0/VISE/releases/tag/v1.2.2) para ese motor. Repite la instalación de VISE y del mod si alternas entre los dos.
+### Cuando cambia el port
+
+El launcher revisa las carpetas al abrirse, cada minuto mientras está abierto y al pulsar **Buscar de nuevo**. Busca en las ubicaciones conocidas de Windows, en carpetas `versions` y `builds` de aplicaciones y en las rutas que añadas. Para un port portátil, añade la carpeta de la versión o una carpeta que contenga varias versiones. Si seleccionas el contenedor, elige después la fila del motor que tiene VISE.
+
+Con **Consultar GitHub** activado, consulta al inicio, cada 30 minutos y al buscar de nuevo las publicaciones estables de [Suspect](https://github.com/DKSus17/Suspect/releases/latest), [VISE](https://github.com/letilav0/VISE/releases/latest) y [Leonida Properties](https://github.com/Viztay/Leonida-Properties/releases/latest). Compara los archivos publicados de Classic y Native por separado con el motor seleccionado. Para otros ports, selecciona su fila, escribe el repositorio público en formato `autor/repositorio` y pulsa **Guardar**. Para dejar de seguirlo, vacía el campo y guarda.
+
+En otros ports se leen `build-info.json` o el nombre de la carpeta de versión y la etiqueta numérica de la última publicación. **—** indica que falta información, que la consulta falló o que GitHub limitó las peticiones. El launcher envía las consultas de versiones a GitHub sin incluir rutas locales. Guarda las preferencias en `%LOCALAPPDATA%\Leonida-Properties\launcher.json`. **Olvidar ruta** retira una ruta añadida de la configuración. Las rutas que el launcher descubre por sí mismo pueden seguir apareciendo.
+
+**¿Tengo que descargar otro ZIP cada vez que cambia el port?** Si el nuevo motor conserva las funciones necesarias de VISE y Luau, puedes reutilizar este ZIP. Actualiza el port con su gestor, comprueba VISE, selecciona la nueva ruta y pulsa **Comprobar**. Si faltan archivos, instala el mod allí. El launcher no descarga ejecutables ni modifica el port en segundo plano. Si cambian las funciones de VISE, el móvil, el dinero o el guardado, puede hacer falta adaptar el mod.
+
+**6/6** acredita que los archivos coinciden. El registro muestra la fecha de la última sesión y puede ser anterior a la actualización. Abre el modo historia y vuelve a comprobar. Un saldo leído al arrancar no demuestra que se haya realizado una compra.
+
+### Suspect Classic y Native
+
+El número del launcher de Suspect puede diferir del de sus motores. Por ejemplo, [Suspect 3.2.0](https://github.com/DKSus17/Suspect/releases/tag/v3.2.0) incluía Classic 3.1.0 y Native 3.2.0. Abre una vez el motor que quieras usar, ciérralo e instala [VISE con Luau](https://github.com/letilav0/VISE/releases/latest) para ese motor.
 
 | Motor | Dónde buscar `scripts` en la instalación predeterminada de Windows |
 | --- | --- |
 | Classic 3.1.0 | `%LOCALAPPDATA%\Suspect\versions\v3.1.0\scripts` |
 | Native 3.2.0 | `%LOCALAPPDATA%\Suspect\native\scripts` o `%LOCALAPPDATA%\Suspect\native\native\scripts` |
 
-**El instalador R2 detecta las dos ubicaciones de Native.** Si tienes dos copias de VISE, busca la línea `luau directory watch active` del último `vise.log`. Selecciona esa carpeta con **M** para instalar o deshacer allí. Evita duplicar el mod. Los archivos Luau de Leonida Properties van en la carpeta de scripts que usa VISE. El directorio compartido `Suspect\mods` del launcher sirve para otros formatos.
+**El launcher detecta las dos ubicaciones de Native.** Si tienes dos copias de VISE, busca la línea `luau directory watch active` del último `vise.log`. Selecciona esa carpeta con **+ Carpeta** para instalar o deshacer allí. Evita duplicar el mod. Los archivos Luau de Leonida Properties van en la carpeta de scripts que usa VISE. El directorio compartido `Suspect\mods` del launcher sirve para otros formatos.
 
 **Si Native tarda en arrancar**, deja que termine la preparación gráfica. Puede continuar en el segundo inicio. Cuenta los 15 segundos desde que ya puedes mover al personaje. Si el personaje tiene el teléfono en la mano durante la animación inicial, espera a recuperar el control y vuelve a abrir el móvil antes de pulsar **F7**.
 
-**Si VISE Manager no muestra Classic**, comprueba primero que abriste ese motor al menos una vez. Busca la carpeta con `suspect-classic.exe` y comprueba si VISE con Luau ya está instalado allí. Si lo está, usa **M** para elegir esa carpeta. Si falta, consulta la [guía de instalación de VISE](https://github.com/letilav0/VISE/blob/v1.2.2/docs/installer-cli.md) antes de continuar. Evita copiar las DLL de otro motor o de una versión anterior.
-
-### Cuando cambia el port
-
-Cada inicio del instalador vuelve a buscar carpetas locales. **A** consulta las últimas publicaciones de Suspect, VISE y Leonida Properties en GitHub. Compara los archivos publicados de Classic y Native por separado con la versión local más reciente de cada uno. Solo consulta metadatos públicos. No envía rutas ni descarga ejecutables. La instalación local funciona sin conexión.
-
-Después de actualizar el port, pulsa **R**, selecciona el motor que vas a jugar y usa **1**. Si falta VISE o Luau, resuelve ese requisito en el motor nuevo. Si vienes de la 0.5.0, pulsa **2** para actualizar los scripts. **6 de 6** confirma los archivos. Para verificar la carga, entra en modo historia y vuelve a usar **1**. El registro incluye la fecha y puede corresponder a una ejecución anterior.
+**Si VISE Manager no muestra Classic**, comprueba primero que abriste ese motor al menos una vez. Busca la carpeta con `suspect-classic.exe` y comprueba si VISE con Luau ya está instalado allí. Si lo está, usa **+ Carpeta** para elegir esa carpeta. Si falta, consulta la [guía de instalación de VISE](https://github.com/letilav0/VISE/blob/v1.2.2/docs/installer-cli.md) antes de continuar. Evita copiar las DLL de otro motor o de una versión anterior.
 
 <details>
 <summary>Instalación manual, Linux y otras rutas</summary>
@@ -89,6 +81,14 @@ En PowerShell puedes comprobar una ubicación sin escribir archivos.
 Para aplicar o deshacer, cambia `Check` por `Install` o `Restore`. En Linux con PowerShell 7 puedes usar `pwsh ./Instalar.ps1 -Action Check -Path /ruta/al/port`. Se reconoce la estructura Linux de VISE, pendiente de prueba en Linux.
 
 </details>
+
+## Tu cartera de negocios
+
+La ficha de compra muestra el saldo que tendrías después de pagar con cada cuenta. Cambiar de cuenta cancela la confirmación. En **Mías** puedes consultar el porcentaje recuperado, los cobros pendientes y los beneficios por rentas de cada negocio.
+
+![Simulación del pago en efectivo de Volcano Coffee Co. y de su ficha tras 15 cobros](menu-0.5.0.svg)
+
+*Simulación con datos de ejemplo. En la versión actual se usa la letra O para alternar entre cuentas.*
 
 ## Primera compra
 
@@ -116,11 +116,14 @@ Para aplicar o deshacer, cambia `Check` por `Install` o `Restore`. En Linux con 
 
 El mod utiliza [VISE con Luau](https://github.com/letilav0/VISE). El ZIP incluye el mod, el instalador y la documentación. El juego y VISE se instalan por separado. El nombre del port por sí solo no garantiza que funcionen el móvil, los pagos o el guardado.
 
+La 0.6.0 incorpora el launcher y conserva la lógica de juego de la 0.5.2. Las comprobaciones en partida de la tabla corresponden a esa versión. Con el launcher 0.6.0 se verificaron la detección de versiones, los cinco idiomas y el proceso de instalación y restauración en carpetas de prueba.
+
 | Entorno | Qué se ha comprobado |
 | --- | --- |
 | Suspect 2.0.1, 2.1.0, 2.2.1 y 2.3.0 con VISE 0.9.5 | Detección local de los archivos de VISE y Luau en Windows. |
 | Suspect Classic 3.1.0 con VISE 1.2.2 | Se cargaron los 511 negocios y se leyó la partida. Se comprobó la lista en el móvil con F7, el cambio de cuenta con **O** y la compra con banco desde **Aquí**. |
 | Suspect Native 3.2.0 con VISE 1.2.2 | Se cargaron los 511 negocios y se leyó la partida. Se comprobó la lista en el móvil con F7, el cambio de cuenta con **O** y la compra con banco desde **Aquí**. |
+| Suspect Classic 3.2.1 y Native 3.2.2 | Identificación de ambas versiones a partir de los archivos publicados. Pendiente de prueba en partida. |
 | VIctory Bogdy, VODKA y Tequila | Búsqueda en carpetas de versiones o configuración del launcher. Requieren una instalación válida de VISE. |
 | Otros ports y carpetas portátiles | Selección manual de la raíz de VISE o de `scripts`. También se comprueba `VISE-Hook` cuando contiene el entorno reconocido. |
 
@@ -128,7 +131,7 @@ El mod utiliza [VISE con Luau](https://github.com/letilav0/VISE). El ZIP incluye
 
 **Alcance de las pruebas.** El débito en efectivo y su devolución se comprobaron por separado en la 0.5.1 con la misma función de compra y un local temporal. En una partida sin BuckMe, el banco apareció como no disponible. Las **23 pruebas simuladas** incluyen pagos rechazados, rentas y ventas. Queda por verificar el mando físico, el cobro de rentas, las ventas y la persistencia tras reiniciar en ambos motores. Una actualización del port o de VISE puede cambiar estos resultados.
 
-**Real Badges 2.6.** El script opcional de nombres `VCRB_English.luau` se cargó junto con Propiedades 0.5.1 en Classic y Native. En ambos registró 477 de 477 nombres enviados al juego. Queda por comprobar cómo se ven los emblemas. El instalador de Propiedades conserva los archivos de Real Badges.
+**Real Badges 2.6.** El script opcional de nombres `VCRB_English.luau` se cargó junto con Propiedades 0.5.1 en Classic y Native. En ambos registró 477 de 477 nombres enviados al juego. Queda por comprobar cómo se ven los emblemas. Usa **Mayús+F7** para Real Badges y **F7** para Propiedades. El instalador conserva los archivos de Real Badges.
 
 **Otros mods.** Evita ejecutar otra copia de Rent Mod o Leonida Properties. Comparten archivos y la misma entrada de guardado. El instalador detecta posibles duplicados en `scripts`. Prueba por separado los mods que cambien las cuentas, el móvil, el mapa o las teclas. La detección de archivos no garantiza la compatibilidad con todas las combinaciones.
 
@@ -140,7 +143,7 @@ El mod utiliza [VISE con Luau](https://github.com/letilav0/VISE). El ZIP incluye
 
 ## Solución de problemas
 
-- **No aparece la aplicación.** Comprueba la ruta con la opción 1 y busca `Leonida Properties 0.5.2 loaded` y `LP050 banco=` en `vise.log`. Si se carga otra versión, revisa qué carpeta está activa. Cuando la pantalla del móvil falla y hay HUD, el mod intenta mostrar la vista compacta a los tres segundos.
+- **No aparece la aplicación.** Comprueba la ruta con **Comprobar** y busca `Leonida Properties 0.6.0 loaded` y `LP050 banco=` en `vise.log`. Si se carga otra versión, revisa qué carpeta está activa. Cuando la pantalla del móvil falla y hay HUD, el mod intenta mostrar la vista compacta a los tres segundos.
 - **El pago no está disponible.** Comprueba que estás dentro del radio y que la partida ha terminado de cargar. Si ves un aviso de pago parcial, revisa el saldo y el registro antes de volver a cargar una partida. El mod bloquea más operaciones tras detectar un importe parcial.
 - **El GPS no dibuja ruta.** «Destino marcado» indica que el punto coincide con el negocio con un margen de 5 m. Si aparece «Pin creado», guarda el móvil en los 12 segundos siguientes para que lo intente de nuevo. El juego decide si dibuja la ruta.
 - **Informar de un fallo.** Indica el port, la versión de VISE, el negocio, la tecla o botón y las líneas relevantes de `vise.log` que contengan `LP050`. Oculta nombres de usuario y rutas personales.
