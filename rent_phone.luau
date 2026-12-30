@@ -1,10 +1,10 @@
--- Leonida Properties UI 0.5.1 (Viztay), compatible with LP04. Base: Rent Mod by extralifemike.
+-- Leonida Properties UI 0.5.2 (Viztay), compatible with LP04. Base: Rent Mod by extralifemike.
 -- rent_mod.luau loads this with require() and hands it a context table (ctx) with its data and actions.
 --
 -- Phone pages:
 --   1 Mine      owned portfolio, or nearby listings until the first purchase.
 --               A listing detail can only place a waypoint. Only an owned detail may start a sale.
---   2 Here      P / A / Cross selects a payment method, Enter / X / Square confirms twice.
+--   2 Here      O / A / Cross selects a payment method, Enter / X / Square confirms twice.
 --   3 For Sale  properties for sale, nearest first; X puts a map waypoint on it.
 -- Left / Right: page. Up / Down: pick. Enter / X: open, buy, sell, waypoint. B / Backspace: back, or close.
 --
@@ -14,7 +14,7 @@
 -- (GRAPHICS::_DRAW_SCRIPT_SPRITE_WITH_UV with HUD::SET_TEXT_RENDER_ID). Prefer lp03_font.png, fall back
 -- to vise.gameui.game_atlas. The optional compact F7 view remains available through the LP04 core.
 
-local M = {build = "LP050", method = "bank"}
+local M = {build = "LP052", method = "bank"}
 
 M.page, M.detail, M.ask = 1, nil, nil
 M.sel = { 1, 1, 1 }
@@ -700,7 +700,7 @@ end
 local function paymentPicker()
     font(16,"bold")
     text(32,535,"PAGO",MUTED)
-    textR(CW-32,535,"Cambiar con P / A / Cruz",GOLD)
+    textR(CW-32,535,"Cambiar con O / A / Cruz",GOLD)
     local w = (CW-76)/2
     for i, method in ipairs({"bank","cash"}) do
         local x = 32 + (i-1)*(w+12)
@@ -741,7 +741,8 @@ local function offer(p,d,preview,count)
     local y = 230
     kv(y,"Precio",price,GOLD); y += 48
     kv(y,"Renta diaria",due and "Impago" or C.money(C.rentOf(p)),due and RED or GREEN); y += 48
-    kv(y,"Amortización",string.format("%d días",math.ceil(C.priceOf(p)/math.max(1,C.rentOf(p))))); y += 48
+    local days = math.ceil(C.priceOf(p) / math.max(1, C.rentOf(p)))
+    kv(y, "Amortización", days == 1 and "1 día" or string.format("%d días", days)); y += 48
     kv(y,"Dirección",C.addr(p) or "Sin calle cercana"); y += 48
     kv(y,"Distancia",distText(d)); y += 48
     local route = preview or far
@@ -863,7 +864,7 @@ function M.compact(ctx)
             else
                 local allowed, reason = C.pay.allowed()
                 add("Efectivo " .. (C.S.cash and C.money(C.S.cash) or "--"))
-                add("P / A / Cruz    > " .. C.pay.names[M.method],GOLD)
+                add("O / A / Cruz    > " .. C.pay.names[M.method],GOLD)
                 if not allowed then add(reason,RED)
                 elseif missing == nil then add("Saldo no disponible",MUTED)
                 elseif missing > 0 then add("Te faltan " .. C.money(missing),GOLD)
@@ -889,7 +890,7 @@ function M.screenStep(ctx, ped, open)
     spriteCount, M.overLimit = 0, false
     local r = C.nav.current
     M.wp = r and r.state=="ok" and r.p.id or nil
-    if open then once("patch04", "LP04 interfaz 0.5.1 activa") end
+    if open then once("patch04", "LP04 interfaz 0.5.2 activa") end
     if not open then
         if M.wasOpen then
             M.wasOpen, M.live = false, false

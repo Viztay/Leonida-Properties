@@ -1,4 +1,4 @@
--- Leonida Properties 0.5.1. VISE / modo historia. Adaptación de Viztay.
+-- Leonida Properties 0.5.2. VISE / modo historia. Adaptación de Viztay.
 -- Base Rent Mod de extralifemike. Notas originales a continuación.
 --
 -- v0.3 (Dec 16): the game's own shops and businesses are for sale. 511 of them, with their names, kinds and places
@@ -24,7 +24,7 @@
 --     Ctrl+F8 scans for buildings you can go into and marks them for sale; Ctrl+Backspace twice takes that back.
 --   * Marked properties show on the map and radar: green house = for sale, blue house = yours.
 --   * Buy in the Properties phone app, standing within 25 m of the property; press Enter / X twice.
---     P / A / Cross switches between bank and wallet before the two presses.
+--     O / A / Cross switches between bank and wallet before the two presses.
 --   * Every new game day (midnight) the rent of everything you own goes into your bank.
 --   * "Propiedades" tile on the phone: what you own, rent a day, what's for sale.
 --
@@ -1739,7 +1739,7 @@ local function samplePhone()
     local prime = phone.justOpened
     local padDown = vise.input and vise.input.pad_is_down
     local letter = edge("kx",input.just_pressed,input.is_down,"X",prime)
-    local payment = edge("kp",input.just_pressed,input.is_down,"P",prime)
+    local payment = edge("payment",input.just_pressed,input.is_down,"O",prime)
     local enter = edge("ke",input.just_pressed,input.is_down,"RETURN",prime)
     local square = edge("px",input.pad_just_pressed,padDown,"X",prime)
     local cross = edge("pa",input.pad_just_pressed,padDown,"A",prime)
@@ -1814,8 +1814,8 @@ do
     RP = (okR and type(mod) == "table") and mod or nil
     log("phone pages (lib\\rent_phone.luau): " .. (RP and "loaded" or ("FAILED " .. tostring(mod))))
 end
-if not RP or type(RP.compact) ~= "function" or RP.build ~= "LP050" then
-    log("LP050 falta lib/rent_phone.luau 0.5.1. Copia juntos los scripts de la misma version.")
+if not RP or type(RP.compact) ~= "function" or RP.build ~= "LP052" then
+    log("LP050 falta lib/rent_phone.luau 0.5.2. Copia juntos los scripts de la misma version.")
     return
 end
 ctx = { call = call, log = log, input = input, S = S, props = props, own = own, money = money, pname = pname, about = about,
@@ -1911,7 +1911,7 @@ if not GG then log("LP04 bandas inactivas. Revisar lib/npc_director.luau y rent_
 -- near its 8 MB budget, 16:43). A house marked later loads it again for a moment.
 ST.state = "start" -- addresses are worked out over the first ticks (streetsStep)
 
-log(string.format("LP04 Leonida Properties 0.5.1 loaded: %d properties (%d of them the game's own shops)", #props, #SHOPS))
+log(string.format("LP04 Leonida Properties 0.5.2 loaded: %d properties (%d of them the game's own shops)", #props, #SHOPS))
 
 vise.on_tick(function(dt)
     S.t += (dt or 0)

@@ -29,7 +29,7 @@
 <text x="446" y="458" font-weight="700" font-size="20" textLength="34" lengthAdjust="spacingAndGlyphs" fill="#ffffff">0 m</text>
 <rect x="48" y="472" width="432" height="2" fill="#1c2433"/>
 <text x="48" y="567" font-weight="700" font-size="16" textLength="137" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">FORMA DE PAGO</text>
-<text x="292" y="567" font-weight="700" font-size="16" textLength="188" lengthAdjust="spacingAndGlyphs" fill="#ffc740">P / A / Cruz para cambiar</text>
+<text x="292" y="567" font-weight="700" font-size="16" textLength="188" lengthAdjust="spacingAndGlyphs" fill="#ffc740">O / A / Cruz para cambiar</text>
 <rect x="48" y="581" width="210" height="88" fill="#121721"/>
 <text x="62" y="615" font-weight="700" font-size="18" textLength="55" lengthAdjust="spacingAndGlyphs" fill="#9ea8bd">Banco</text>
 <text x="62" y="651" font-weight="700" font-size="21" textLength="88" lengthAdjust="spacingAndGlyphs" fill="#ffffff">$300,000</text>

@@ -116,18 +116,18 @@ if mode=="locked" then
     assert(pay.buck and S.bank==nil)
     press("RETURN") press("RETURN")
     assert(spend==0 and not own[10001])
-    press("P") press("RETURN") press("RETURN")
+    press("O") press("RETURN") press("RETURN")
     assert(spend==1 and own[10001] and cash==0 and bank==300000)
     day=2
     for i=1,5 do frame(nil,nil,1.1) end
     assert(credit==0 and S.rentWaiting)
 elseif mode=="readonly" or mode=="gang" or mode=="unread" then
-    press("RETURN") press("RETURN") press("P") press("RETURN") press("RETURN")
+    press("RETURN") press("RETURN") press("O") press("RETURN") press("RETURN")
     assert(spend==0 and not own[10001])
 elseif mode=="nocash" then
-    press("P") press("RETURN") press("RETURN")
+    press("O") press("RETURN") press("RETURN")
     assert(not app.ask and spend==0 and bank==300000)
-    press("P") press("RETURN") press("RETURN")
+    press("O") press("RETURN") press("RETURN")
     assert(own[10001] and bank==120000)
 elseif mode=="buck" or mode=="reject" or mode=="partial" then
     press("RETURN") press("RETURN")
@@ -144,7 +144,7 @@ elseif mode=="buck" or mode=="reject" or mode=="partial" then
     end
 elseif mode=="cancel" then
     press("RETURN") assert(app.ask)
-    press("P") assert(not app.ask and app.method=="cash")
+    press("O") assert(not app.ask and app.method=="cash")
     press("RETURN") assert(app.ask and spend==0)
     frame(nil,nil,6.1) assert(not app.ask)
     press("RETURN") gen+=1 frame() assert(not app.ask)
@@ -154,7 +154,7 @@ elseif mode=="cancel" then
     press("RETURN") x+=50 press("RETURN")
     assert(not app.ask and spend==0 and not own[10001])
 elseif mode=="short" then
-    press("P") press("RETURN") cash=179999 press("RETURN")
+    press("O") press("RETURN") cash=179999 press("RETURN")
     assert(not own[10001] and spend==0 and bank==300000 and not app.ask)
 elseif mode=="full" then
     for i=2,400 do own[props[i].id]=true end
@@ -177,12 +177,24 @@ elseif mode=="load" then
     press("RETURN") assert(not app.ask and spend==0)
     vise.gameui.save_get=read
     press("RETURN") assert(app.ask and spend==0)
+elseif mode=="payment_key" then
+    press("P")
+    assert(app.method=="bank" and not app.ask and spend==0)
+    press("RETURN")
+    assert(app.ask)
+    input.is_down=function(k) return k=="O" end
+    for i=1,5 do frame("O") end
+    assert(app.method=="cash" and not app.ask and spend==0)
+    input.is_down=noPress
+    frame()
+    press("O")
+    assert(app.method=="bank" and not app.ask and spend==0)
 elseif mode=="held" then
     input.is_down=function(k) return k=="RETURN" end
     for i=1,5 do frame("RETURN") end
     assert(app.ask and spend==0)
 else
-    if mode=="pad" then press(nil,"A") else press("P") end
+    if mode=="pad" then press(nil,"A") else press("O") end
     assert(app.method=="cash")
     press("X") assert(not app.ask and spend==0)
     if mode=="pad" then press(nil,"X") press(nil,"X")
@@ -204,5 +216,5 @@ with tempfile.TemporaryDirectory() as tmp:
     cli = sys.argv[1] if len(sys.argv) > 1 else "luau"
     for scenario in ("cash", "pad", "hud", "missing", "nocash", "buck", "reject",
                      "partial", "cancel", "short", "full", "readonly", "gang", "unread",
-                     "ps", "offer", "surface", "nobank", "load", "held", "badges", "locked"):
+                     "ps", "offer", "surface", "nobank", "load", "held", "badges", "locked", "payment_key"):
         subprocess.run([cli, str(script), "-a", scenario], check=True)

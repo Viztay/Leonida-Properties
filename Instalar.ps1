@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $files = @('rent_mod.luau','lib/rent_phone.luau','lib/rent_streets.luau',
            'lib/rent_gangs.luau','rent/icon.png','rent/lp03_font.png')
-$release = '0.5.1'
+$release = '0.5.2'
 $packaged = [IO.Directory]::Exists((Join-Path $PSScriptRoot 'scripts'))
 $windowsHost = $env:OS -eq 'Windows_NT'
 

@@ -4,7 +4,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
-RELEASE = "0.5.1"
+RELEASE = "0.5.2"
 ARCHIVE = ROOT.parent / f"Leonida-Properties-{RELEASE}.zip"
 PAYLOAD = ("rent_mod.luau", "lib/rent_phone.luau", "lib/rent_streets.luau",
            "lib/rent_gangs.luau", "rent/icon.png", "rent/lp03_font.png")

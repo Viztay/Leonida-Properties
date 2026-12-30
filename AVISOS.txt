@@ -1,4 +1,4 @@
-﻿LEONIDA PROPERTIES 0.5.1
+﻿LEONIDA PROPERTIES 0.5.2
 Procedencia de los componentes
 
 Adaptación, integración con VIctory Suspect, interfaz y localización de Leonida Properties por Viztay.
@@ -7,7 +7,7 @@ La ilustración promocional de la 0.5.0 se ha creado con IA. Las dos pantallas d
 
 1. Rent Mod
 
-Base del proyecto — Rent Mod for GTA VI, de extralifemike
+Base del proyecto — Rent Mod, de extralifemike
 https://github.com/extralifemike/gta6-rent-mod
 
 La adaptación conserva código, datos del catálogo, referencias de calles y recursos de esa base. El código de origen documenta que las posiciones y las calles proceden de datos del juego. Las licencias de los apartados siguientes se aplican exclusivamente a los componentes indicados. Este aviso no concede una licencia general sobre el mod o los recursos de terceros.
