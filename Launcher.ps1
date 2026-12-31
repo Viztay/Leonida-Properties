@@ -14,8 +14,8 @@ foreach ($id in 'Panel Language Build Add Refresh Online Published Remote Local 
 }
 $window.Title = "Leonida Properties $release  |  Viztay"
 $ui.Build.Text = "LAUNCHER    /    $release    +    VIZTAY"
-$localeCodes = @('es','en','pt','fr','it')
-$ui.Language.ItemsSource = @('Español','English','Português','Français','Italiano')
+$localeCodes = @('es','en','pt','fr','it','pl')
+$ui.Language.ItemsSource = @('Español','English','Português','Français','Italiano','Polski')
 $prefDir = Join-Path $env:LOCALAPPDATA 'Leonida-Properties'
 $prefFile = Join-Path $prefDir 'launcher.json'
 $state = @{
@@ -135,7 +135,7 @@ function Show-Selection {
                 }
                 "$(T Log)   $($log.Stamp)     •     " + ($values -join '   /   ')
             } else { T NoLog }
-            Set-Message "$($report.Data.CountOK)/6 $(T Files)" $detail ($report.Data.CountOK -ne 6)
+            Set-Message "$($report.Data.CountOK)/$($files.Count) $(T Files)" $detail ($report.Data.CountOK -ne $files.Count)
         } else {
             $message = if ($report.Action -eq 'Restore') { T Restored } else { T Done }
             Set-Message $message $port.Dir

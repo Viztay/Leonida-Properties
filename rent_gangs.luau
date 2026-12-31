@@ -343,7 +343,7 @@ function M.rentDay()
     if #shops == 0 then return end
     local p = shops[math.random(1, #shops)]
     if M.start(p, "rent day roll") then
-        C.tell(string.format("%s no ha pagado hoy. Algo ocurre.", C.pname(p)), 10)
+        C.tell(C.T("Hoy no ha pagado").." / "..C.pname(p), 10)
     end
 end
 
@@ -412,7 +412,7 @@ function M.step(ctx, dt)
             end
             if d < M.WARN_NEAR and d > M.GUARD_NEAR and not r.warned then
                 r.warned = true
-                C.tell(string.format("La banda %s ha ocupado %s. Eliminalos.", hd.name, C.pname(p)), 7)
+                C.tell(C.T("Ocupación").." / "..hd.name.." / "..C.pname(p), 7)
             elseif d > M.WARN_NEAR * 2 then
                 r.warned = false
             end
@@ -431,7 +431,7 @@ function M.step(ctx, dt)
                     C.save("gang guards beaten at " .. C.pname(p))
                     if not vise.storage.get("loot_tip_seen") then
                         vise.storage.set("loot_tip_seen", true)
-                        C.tell("Registra a los miembros de la banda para identificarla.", 9)
+                        C.tell(C.T("Registra a los miembros de la banda"), 9)
                     end
                 end
             end
@@ -451,12 +451,12 @@ function M.step(ctx, dt)
                     t.stage = 3
                     C.save("hideout found for " .. C.pname(p))
                     C.waypoint({ x = hd.x, y = hd.y, z = hd.z, name = hd.name .. " hideout" })
-                    C.tell(string.format("Los envio %s. Su escondite esta marcado. Elimina al jefe.", hd.name), 9)
+                    C.tell(C.T("Guarida marcada").." / "..hd.name, 9)
                 end
             end
         elseif t.stage == 3 then
             if not r.blip then
-                r.blip = C.blipAdd(hd.x, hd.y, hd.z, hd.name .. " hideout: clear it to get " .. C.pname(p) .. "'s rent back")
+                r.blip = C.blipAdd(hd.x, hd.y, hd.z, C.T("Guarida marcada").." / "..hd.name.." / "..C.pname(p))
             end
             local dh = dist(mePos, hd.x, hd.y)
             if #r.members == 0 and not r.mAsked and dh < M.SPAWN_NEAR then
@@ -473,7 +473,7 @@ function M.step(ctx, dt)
                 memberPins(r, hd, C.S.t)
                 if not r.bossTold and dh < 60 and alive > 0 then
                     r.bossTold = true
-                    C.tell(string.format("El jefe de %s esta marcado en el mapa. Eliminalo.", hd.name), 6)
+                    C.tell(C.T("Jefe marcado").." / "..hd.name, 6)
                 end
                 if C.S.t >= (r.logAt or 0) then
                     r.logAt = C.S.t + 10
@@ -490,7 +490,7 @@ function M.step(ctx, dt)
                 if alive == 0 and cast:pending_count() == 0 then
                     memberPinsOff(r)
                     C.call("MAP::SET_WAYPOINT_OFF", "->")
-                    C.tell(string.format("El jefe de %s ha caido. %s vuelve a pagar.", hd.name, C.pname(p)), 9)
+                    C.tell(C.T("Renta recuperada").." / "..C.pname(p), 9)
                     M.clear(id, "hideout cleared")
                     break
                 end

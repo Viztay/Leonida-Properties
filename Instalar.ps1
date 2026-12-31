@@ -8,8 +8,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $files = @('rent_mod.luau','lib/rent_phone.luau','lib/rent_streets.luau',
-           'lib/rent_gangs.luau','rent/icon.png','rent/lp03_font.png')
-$release = '0.6.0'
+           'lib/rent_gangs.luau','lib/rent_locale.luau','lib/rent_portfolio.luau','rent/icon.png','rent/lp03_font.png')
+$release = '0.7.0'
 $packaged = [IO.Directory]::Exists((Join-Path $PSScriptRoot 'scripts'))
 $windowsHost = $env:OS -eq 'Windows_NT'
 
@@ -68,6 +68,7 @@ function Find-LpTree([string]$Dir) {
                 if (!(Test-LpLocalFolder $candidate)) { continue }
                 $resolved = Resolve-LpRoot $candidate
                 if ((Test-LpRuntime $resolved) -or [IO.File]::Exists((Join-Path $resolved 'suspect-classic.exe')) -or
+                    [IO.File]::Exists((Join-Path $resolved 'victory-suspect.exe')) -or
                     [IO.File]::Exists((Join-Path $resolved 'suspect-native.exe')) -or
                     [IO.File]::Exists((Join-Path $resolved 'scripts/rent_mod.luau'))) { $resolved }
             } catch { continue }
@@ -77,6 +78,11 @@ function Find-LpTree([string]$Dir) {
 
 function Find-LpRunners([string[]]$Extra = @()) {
     $candidates = @()
+    foreach ($homePath in @($env:SUSPECT_HOME,$env:VICTORY_SUSPECT_HOME)) {
+        if ($homePath -and (Test-LpLocalFolder $homePath)) {
+            $candidates += @(Find-LpTree $homePath)
+        }
+    }
     foreach ($base in (@($env:LOCALAPPDATA,$env:APPDATA) | Sort-Object -Unique)) {
         if (!$base) { continue }
         foreach ($group in @('Suspect/versions','VIctorySuspect/versions','VIctoryBogdy/launcher/versions')) {
@@ -158,6 +164,8 @@ function Get-LpInfo([string]$Dir) {
     if ([IO.File]::Exists($native)) {
         $engine = 'Native'
         try { $version = Get-LpVersion ([Diagnostics.FileVersionInfo]::GetVersionInfo($native).FileVersion) } catch {}
+    } elseif ([IO.File]::Exists((Join-Path $hostDir 'victory-suspect.exe'))) {
+        $engine = 'Suspect 2.x'
     } elseif ([IO.File]::Exists((Join-Path $hostDir 'suspect-classic.exe')) -or
               $Dir -match '[\\/](VIctory)?Suspect[\\/]versions[\\/]v?\d+\.') {
         $engine = 'Classic'
@@ -324,7 +332,7 @@ function Assert-LpSources {
             throw "La verificación del ZIP ha fallado en $rel. Vuelve a descargarlo."
         }
     }
-    foreach ($rel in @('rent_mod.luau','lib/rent_phone.luau')) {
+    foreach ($rel in @('rent_mod.luau','lib/rent_phone.luau','lib/rent_locale.luau','lib/rent_portfolio.luau')) {
         $header = Get-Content -LiteralPath (Get-LpSource $rel) -Encoding UTF8 -TotalCount 1
         if ($header -notlike "-- Leonida Properties*$release*") {
             throw "Versión incorrecta en $rel. Extrae los archivos juntos."
@@ -385,7 +393,7 @@ function Invoke-LpChange([bool]$Restore) {
         $plan += [pscustomobject]@{file=$rel; before=$before; after=$after; source=$source; dest=$dest}
     }
     $changes = @($plan | Where-Object { $_.before -ne $_.after })
-    if (!$changes.Count) { Write-Host 'Los seis archivos ya están al día.'; return }
+    if (!$changes.Count) { Write-Host 'Los ocho archivos ya están al día.'; return }
     Assert-LpClosed $root
     $snapshot = Join-Path $history (Get-Date -Format 'yyyyMMdd-HHmmss-fffffff')
     [void][IO.Directory]::CreateDirectory($snapshot)
@@ -420,7 +428,7 @@ function Invoke-LpChange([bool]$Restore) {
 }
 
 if ($Action -eq 'Library') { return }
-Write-Host "  LEONIDA PROPERTIES   /   $release   /   INSTALADOR R3   /   VIZTAY" -ForegroundColor Cyan
+Write-Host "  LEONIDA PROPERTIES   /   $release   /   INSTALADOR R4   /   VIZTAY" -ForegroundColor Cyan
 while ($Action -in @('List','Updates') -or ($Action -eq 'Menu' -and !$Path)) {
     $runners = @(Find-LpRunners)
     $ports = @($runners | ForEach-Object { Get-LpInfo $_ })
@@ -476,7 +484,7 @@ foreach ($rel in $files) {
     if ([IO.File]::Exists($target) -and (Get-LpHash $target) -eq (Get-LpHash (Get-LpSource $rel))) { $same++ }
 }
 Write-Host "Destino   $scripts"
-Write-Host "Coinciden $same de 6 archivos con la versión $release"
+Write-Host "Coinciden $same de $($files.Count) archivos con la versión $release"
 $main = Join-Path $scripts 'rent_mod.luau'
 if ([IO.File]::Exists($main)) { Write-Host "Actual    $(Get-Content -LiteralPath $main -Encoding UTF8 -TotalCount 1)" }
 if (Get-ChildItem -LiteralPath $scripts -Filter 'VCRB*.luau' -File -ErrorAction SilentlyContinue) {

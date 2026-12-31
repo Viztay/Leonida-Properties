@@ -6,16 +6,16 @@ if (!$SelfTest -or $env:LOCALAPPDATA -ne $env:APPDATA) { throw 'Requires isolate
 function Confirm-Test($Correct, $Message) { if (!$Correct) { throw $Message } }
 
 foreach ($item in $dictionary.PSObject.Properties) {
-    Confirm-Test ($item.Value.Count -eq 5 -and !($item.Value -contains '')) $item.Name
+    Confirm-Test ($item.Value.Count -eq 6 -and !($item.Value -contains '')) $item.Name
 }
 $state.Target = $Classic
 Update-Local
-foreach ($index in 0..4) {
+foreach ($index in 0..5) {
     $ui.Language.SelectedIndex = $index
     Confirm-Test ($ui.Install.Content -eq $dictionary.Install[$index]) 'language'
     Confirm-Test ($ui.Ports.SelectedItem.Dir -eq $Classic) 'target'
     Invoke-Selected Inspect
-    Confirm-Test ($ui.Summary.Text -match '^6/6' -and $ui.Detail.Text.Contains((T Bank)+' OK')) 'GUI health'
+    Confirm-Test ($ui.Summary.Text -match '^8/8' -and $ui.Detail.Text.Contains((T Bank)+' OK')) 'GUI health'
     Confirm-Test ($ui.Detail.Text.Contains((T Cash)+' —')) 'unavailable cash'
 }
 $base = Join-Path $env:LOCALAPPDATA 'portable demo/apps/test/versions'
@@ -55,4 +55,4 @@ $denied = $false
 try { & $installer -Action Install -Path $new -ExpectedRoot $old 6>$null }
 catch { $denied = $_.Exception.Message -like 'El destino ha cambiado*' }
 Confirm-Test $denied 'target drift'
-Write-Host 'OK five launcher languages, log, custom releases, port discovery, target guard and offline mode'
+Write-Host 'OK six launcher languages, log, custom releases, port discovery, target guard and offline mode'

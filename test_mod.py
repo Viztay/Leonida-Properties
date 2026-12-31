@@ -1,10 +1,33 @@
 """Run with python test_mod.py [path-to-luau]. No game files are used."""
 from pathlib import Path
+import json
+import re
 import subprocess
 import sys
 import tempfile
 
 root = Path(__file__).resolve().parent
+translations = (root / "rent_locale.luau").read_text("utf8")
+keys = set()
+letters = set()
+for key, data in re.findall(r'^\s*\["([^"]+)"\]\s*=\s*(\{.*\}),?$', translations, re.M):
+    row = json.loads("[" + data[1:-1] + "]")
+    assert key not in keys and len(row) == 6 and all(v.strip() for v in row), key
+    assert all(re.findall(r"%[sd%]", v) == re.findall(r"%[sd%]", row[0]) for v in row), key
+    keys.add(key)
+    letters.update("".join(row))
+atlas = (root / "rent_phone.luau").read_text("utf8")
+faces = re.findall(r'glyphs=\{([^}]+)\}', atlas)
+assert len(faces) == 2
+for face in faces:
+    missing = letters - {chr(int(cp)) for cp in face.split(",")[::7]}
+    assert not missing, missing
+for module in ("rent_mod", "rent_phone", "rent_gangs"):
+    source = (root / (module + ".luau")).read_text("utf8")
+    missing = set(re.findall(r'\bT\("([^"]+)"\)', source)) - keys
+    assert not missing, (module, missing)
+print("OK", len(keys), "labels in six languages")
+
 stub = r'''
 local tick, hud, key, button, visible
 local sprites, peak = 0, 0
@@ -12,7 +35,10 @@ local saved, gen, day, writes, spend, credit = nil, 1, 1, 0, 0, 0
 local x, y = -6959.8, 467.8
 local bank, cash = 300000, 180000
 local mode = ...
-local modern = mode == "buck" or mode == "reject" or mode == "locked"
+local catalog = string.match(mode, "^catalog_(%l%l)$")
+local locale = catalog or string.match(mode, "^bank_(%l%l)$")
+if catalog then bank,cash=987654321,987654321 end
+local modern = locale or mode == "buck" or mode == "reject" or mode == "locked"
 local function noop() return nil end
 local function native(name, sig, a, b)
     if name == "GRAPHICS::_DRAW_SCRIPT_SPRITE_WITH_UV" then sprites+=1 end
@@ -70,12 +96,21 @@ if mode == "missing" then vise.gameui.phone=nil vise.gameui.save_get=nil end
 if mode == "gang" then saved="v=2;own=10002;day=1;got=;gang=10002:3:3" end
 if mode == "unread" then vise.gameui.save_get=function() return gen,nil,"not_read" end end
 if mode == "surface" then vise.gameui.picture_load=nil end
+local memory={lp_locale=locale}
+vise.storage.get=function(k) return memory[k] end
+vise.storage.set=function(k,v) memory[k]=v end
 local app = (function()
 '''
 helpers = r'''
 end)()
 local function require(name)
     if name == "rent_phone" then return app end
+    if name == "rent_portfolio" then
+@portfolio@
+    end
+    if name == "rent_locale" then
+@locale@
+    end
     error("optional module absent")
 end
 '''
@@ -112,7 +147,134 @@ if mode=="surface" then frame(nil,nil,3.2) assert(phone.render=="HUD") end
 assert(phone.open and (phone.render=="HUD" or app.live), phone.render)
 press("RIGHT")
 assert(app.page==2)
-if mode=="locked" then
+if catalog then
+    -- Scroll each filter with large balances, then visit all shop locations.
+    assert(I.code()==catalog)
+    press("RIGHT")
+    for filter=1,4 do
+        assert(app.sort==filter)
+        for i=1,40 do press("DOWN") end
+        press("O")
+    end
+    press("LEFT")
+    press("O") press("O")
+    assert(app.page==2 and app.method=="mortgage")
+    for i,p in ipairs(props) do
+        x,y=p.x,p.y
+        frame(nil,nil,1.1)
+        assert(phone.mode==0 and app.live, "compact fallback at "..i)
+    end
+    assert(spend==0 and credit==0)
+elseif locale then
+    local names={es="Banco",en="Bank",pt="Banco",fr="Banque",it="Banca",pl="Bank"}
+    assert(I.code()==locale and pay.names.bank==names[locale] and pay.buck)
+    press("RETURN") assert(app.ask and spend==0)
+    press("L") assert(not app.ask and spend==0 and I.code()~=locale)
+    for i=1,5 do press("L") end
+    assert(I.code()==locale and memory.lp_locale==locale)
+    press("RETURN") press("RETURN")
+    assert(own[10001] and spend==1 and bank==120000 and cash==180000)
+    press("LEFT") press("RETURN") press("O") press("RETURN") press("RETURN")
+    assert(P.entries[10001].level==1 and bank==93000)
+    press("BACKSPACE") press("LEFT") assert(app.page==4)
+    for d=2,6 do day=d for i=1,5 do frame(nil,nil,1.1) end end
+    assert(#P.history==5 and P.history[1].net==8640 and bank==136200)
+    press(nil,"A") assert(I.code()~=locale and not app.ask)
+elseif mode=="mortgage" then
+    press("O") press("O")
+    assert(app.method=="mortgage" and bank==300000)
+    press("RETURN") press("RETURN")
+    assert(own[10001] and bank==255000 and P.entries[10001].debt==148500)
+    gen+=1 frame()
+    assert(P.entries[10001].fees==13500 and sellValue(props[1])<0)
+    press("LEFT") press("RETURN") press("RETURN") press("RETURN")
+    assert(own[10001] and not app.ask)
+    day=2
+    for i=1,5 do frame(nil,nil,1.1) end
+    assert(P.entries[10001].debt==144900 and bank==258600 and got[10001]==7200)
+    assert(P.history[1].net==3600 and P.history[1].gross==7200)
+    gen+=1 frame()
+    assert(P.history[1].net==3600 and P.entries[10001].debt==144900)
+    -- Day 42 covers the last $900. A reload or another tick must not repeat the credit.
+    for i=2,42 do
+        day=(i%31)+1
+        for tickN=1,5 do frame(nil,nil,1.1) end
+    end
+    assert(P.entries[10001].debt==0 and P.history[1].net==6300)
+    assert(bank==255000+42*7200-148500 and got[10001]==42*7200)
+    gen+=1 frame()
+    assert(P.entries[10001].debt==0 and credit==42 and rentOf(props[1])==7200)
+    day+=1
+    for i=1,5 do frame(nil,nil,1.1) end
+    assert(P.history[1].net==7200 and credit==43)
+elseif mode=="upgrade" or mode=="loan" then
+    press("RETURN") press("RETURN")
+    press("LEFT") press("RETURN") press("O")
+    if mode=="upgrade" then
+        for i=1,3 do
+            press("RETURN") assert(app.ask)
+            press("RETURN") assert(P.entries[10001].level==i)
+        end
+        assert(bank==12000 and rentOf(props[1])==11520)
+        press("RETURN") press("RETURN")
+        assert(bank==12000 and not app.ask)
+        gen+=1 frame()
+        assert(P.entries[10001].level==3 and priceOf(props[1])==180000)
+    else
+        press("O") press("RETURN") press("RETURN")
+        assert(bank==165000 and P.entries[10001].debt==49500)
+        press("RETURN") press("O")
+        assert(not app.ask and bank==165000)
+        press("O") press("O") press("RETURN") press("RETURN")
+        assert(bank==115500 and P.entries[10001].debt==0)
+    end
+elseif mode=="legacy" then
+    saved="v=2;own=10001;day=1;got=10001:7200;gang="
+    gen+=1 frame()
+    assert(own[10001] and got[10001]==7200 and priceOf(props[1])==180000)
+    for d=2,8 do day=d for i=1,4 do frame(nil,nil,1.1) end end
+    assert(#P.history==5 and P.history[5].day==4 and P.history[1].day==8)
+    assert(got[10001]==57600 and priceOf(props[1])==180000 and priceOf(props[2])~=basePrice(props[2]))
+    gen+=1 frame()
+    assert(#P.history==5)
+    gen+=1 saved=nil frame()
+    assert(not own[10001] and not P.entries[10001] and #P.history==0)
+elseif mode=="filters" then
+    press("RIGHT") press("F") assert(memory.lp_favorites=="10001")
+    press("O") assert(app.sort==2)
+    press("O") assert(app.sort==3)
+    press("RETURN") assert(nav.current and nav.current.p.id==10001)
+    press("F") assert(memory.lp_favorites=="")
+    press("O") assert(app.sort==4 and spend==0)
+elseif mode=="invalid" then
+    saved="v=3;own=10002;day=1;got=;gang=;lp=10002:5:9:1:0"
+    gen+=1 frame()
+    assert(P.invalid)
+    press("RETURN") press("RETURN")
+    assert(spend==0 and not own[10001])
+elseif mode=="languages" then
+    for _,code in ipairs({"es","en","pt","fr","it","pl"}) do
+        assert(I.code()==code)
+        press("O") press("O") press("RETURN")
+        assert(app.ask and app.method=="mortgage")
+        press("O") assert(not app.ask and app.method=="bank")
+        press("RIGHT") press("RIGHT") assert(app.page==4)
+        local a=app.compact(ctx)
+        assert(string.find(a[1][1],T("Propiedades"),1,true))
+        press("RIGHT") press("RIGHT") press("L")
+        assert(memory.lp_locale==I.code() and not app.ask)
+    end
+    assert(I.code()=="es" and spend==0)
+elseif mode=="debtfail" then
+    press("O") press("O") press("RETURN") press("RETURN")
+    local fn=pay.change
+    pay.change=function() return nil,"declined" end
+    day=2 for i=1,5 do frame(nil,nil,1.1) end
+    assert(P.entries[10001].debt==148500 and not got[10001] and #P.history==0)
+    pay.change=fn
+    for i=1,5 do frame(nil,nil,1.1) end
+    assert(P.entries[10001].debt==144900 and #P.history==1)
+elseif mode=="locked" then
     assert(pay.buck and S.bank==nil)
     press("RETURN") press("RETURN")
     assert(spend==0 and not own[10001])
@@ -127,7 +289,7 @@ elseif mode=="readonly" or mode=="gang" or mode=="unread" then
 elseif mode=="nocash" then
     press("O") press("RETURN") press("RETURN")
     assert(not app.ask and spend==0 and bank==300000)
-    press("O") press("RETURN") press("RETURN")
+    press("O") press("O") press("RETURN") press("RETURN")
     assert(own[10001] and bank==120000)
 elseif mode=="buck" or mode=="reject" or mode=="partial" then
     press("RETURN") press("RETURN")
@@ -188,6 +350,8 @@ elseif mode=="payment_key" then
     input.is_down=noPress
     frame()
     press("O")
+    assert(app.method=="mortgage" and not app.ask and spend==0)
+    press("O")
     assert(app.method=="bank" and not app.ask and spend==0)
 elseif mode=="held" then
     input.is_down=function(k) return k=="RETURN" end
@@ -208,6 +372,8 @@ else
 end
 done()
 '''
+helpers=helpers.replace("@portfolio@",(root/"rent_portfolio.luau").read_text("utf8")).replace(
+    "@locale@",translations)
 source = (stub + (root / "rent_phone.luau").read_text("utf-8") + helpers
           + (root / "rent_mod.luau").read_text("utf-8") + cases)
 with tempfile.TemporaryDirectory() as tmp:
@@ -216,5 +382,8 @@ with tempfile.TemporaryDirectory() as tmp:
     cli = sys.argv[1] if len(sys.argv) > 1 else "luau"
     for scenario in ("cash", "pad", "hud", "missing", "nocash", "buck", "reject",
                      "partial", "cancel", "short", "full", "readonly", "gang", "unread",
-                     "ps", "offer", "surface", "nobank", "load", "held", "badges", "locked", "payment_key"):
+                     "ps", "offer", "surface", "nobank", "load", "held", "badges", "locked", "payment_key",
+                     "mortgage", "upgrade", "loan", "legacy", "filters", "invalid", "languages", "debtfail",
+                     "bank_es", "bank_en", "bank_pt", "bank_fr", "bank_it", "bank_pl",
+                     "catalog_es", "catalog_en", "catalog_pt", "catalog_fr", "catalog_it", "catalog_pl"):
         subprocess.run([cli, str(script), "-a", scenario], check=True)

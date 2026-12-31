@@ -1,11 +1,12 @@
--- Leonida Properties UI 0.6.0 (Viztay), compatible with LP04. Base: Rent Mod by extralifemike.
+-- Leonida Properties UI 0.7.0 (Viztay), compatible with LP04. Base: Rent Mod by extralifemike.
 -- rent_mod.luau loads this with require() and hands it a context table (ctx) with its data and actions.
 --
 -- Phone pages:
 --   1 Mine      owned portfolio, or nearby listings until the first purchase.
 --               A listing detail can only place a waypoint. Only an owned detail may start a sale.
 --   2 Here      O / A / Cross selects a payment method, Enter / X / Square confirms twice.
---   3 For Sale  properties for sale, nearest first; X puts a map waypoint on it.
+--   3 For Sale  proximity, yield, favorites and affordability. F / Y toggles a favorite.
+--   4 Ledger    recent rents, outstanding debt and language selection.
 -- Left / Right: page. Up / Down: pick. Enter / X: open, buy, sell, waypoint. B / Backspace: back, or close.
 --
 -- Drawing: the same way as the disc golf app (discgolf_course.luau, "The phone's own screen"): our own surface
@@ -14,12 +15,17 @@
 -- (GRAPHICS::_DRAW_SCRIPT_SPRITE_WITH_UV with HUD::SET_TEXT_RENDER_ID). Prefer lp03_font.png, fall back
 -- to vise.gameui.game_atlas. The optional compact F7 view remains available through the LP04 core.
 
-local M = {build = "LP052", method = "bank"}
+local M = {build = "LP070", method = "bank"}
 
 M.page, M.detail, M.ask = 1, nil, nil
-M.sel = { 1, 1, 1 }
+M.sel = {1,1,1,1}
+M.sort = 1
+M.action = 1
 M.live = false
-M.TABS = { "Mías", "Aquí", "En venta" }
+M.TABS = {"Mías","Aquí","En venta","Balance"}
+local filters = {"Cerca","Rentabilidad","Favoritos","A mi alcance"}
+local methods = {bank="cash",cash="mortgage",mortgage="bank"}
+local favorites = {}
 
 local WHITE, MUTED, DIM = { 1, 1, 1 }, { 0.62, 0.66, 0.74 }, { 0.35, 0.38, 0.45 }
 local BG, PANEL, PANEL2, BORDER = { 0.02, 0.03, 0.06 }, { 0.07, 0.09, 0.13 }, { 0.11, 0.14, 0.20 }, { 0.20, 0.24, 0.32 }
@@ -39,6 +45,36 @@ local findTries, screenFails, logged = 0, 0, {}
 local clip = nil
 local fpx, fface = 20, "plain"
 local C -- ctx of this frame
+local function T(key) return C.T(key) end
+local function init(ctx)
+    C=ctx
+    if not M.initialized then
+        local ok,ids=pcall(vise.storage.get,"lp_favorites")
+        if ok and type(ids)=="string" then
+            for id in string.gmatch(ids,"%d+") do favorites[tonumber(id)]=true end
+        end
+        M.initialized=true
+    end
+end
+local function account() return M.method=="cash" and "cash" or "bank" end
+local function charge(p) return C.P.purchase(C.priceOf(p),M.method=="mortgage") end
+local function quote(p)
+    local e=C.P.entries[p.id]
+    local actions={"sell","upgrade",e and e.debt>0 and "repay" or "loan"}
+    local action=actions[M.action]
+    return C.P.quote(p.id,C.priceOf(p),action),action
+end
+local function actionLabel(p,q,action)
+    if C.pastDue(p) then return T("Impago") end
+    if not q then
+        if action=="upgrade" then return T("Nivel máximo") end
+        if action=="sell" then return T("Deuda superior a la venta") end
+        return T("No disponible")
+    end
+    local labels={sell=T("Vender"),upgrade=T("Mejorar"),loan=T("Pedir préstamo"),repay=T("Liquidar deuda")}
+    local prefix=M.ask and T("Confirmar") or labels[action]
+    return prefix.."  "..(q.delta>0 and "+" or "")..C.money(q.delta)
+end
 
 local function i32(n)
     n = n % 4294967296
@@ -97,8 +133,8 @@ local function localAtlas(g)
     local key, why = g.picture_load("rent/lp03_font.png",name)
     if type(key) ~= "string" or key == "" or type(vise.joaat) ~= "function" then return nil,why end
     return {key=key,name=name,width=1024,height=1024,fonts={
-      {face="plain",size=44,glyphs={32,3,2,58,60,-4,12.22,33,67,2,58,60,-4,12.22,34,131,2,58,60,-4,15.62,35,195,2,58,60,-4,24.47,36,259,2,58,60,-4,24.47,37,323,2,58,60,-4,39.12,38,387,2,58,60,-4,29.34,39,451,2,58,60,-4,8.41,40,515,2,58,60,-4,14.66,41,579,2,58,60,-4,14.66,42,643,2,58,60,-4,17.12,43,707,2,58,60,-4,25.7,44,771,2,58,60,-4,12.22,45,835,2,58,60,-4,14.66,46,899,2,58,60,-4,12.22,47,963,2,58,60,-4,12.22,48,3,66,58,60,-4,24.47,49,67,66,58,60,-4,24.47,50,131,66,58,60,-4,24.47,51,195,66,58,60,-4,24.47,52,259,66,58,60,-4,24.47,53,323,66,58,60,-4,24.47,54,387,66,58,60,-4,24.47,55,451,66,58,60,-4,24.47,56,515,66,58,60,-4,24.47,57,579,66,58,60,-4,24.47,58,643,66,58,60,-4,12.22,59,707,66,58,60,-4,12.22,60,771,66,58,60,-4,25.7,61,835,66,58,60,-4,25.7,62,899,66,58,60,-4,25.7,63,963,66,58,60,-4,24.47,64,3,130,58,60,-4,44.67,65,67,130,58,60,-4,29.34,66,131,130,58,60,-4,29.34,67,195,130,58,60,-4,31.78,68,259,130,58,60,-4,31.78,69,323,130,58,60,-4,29.34,70,387,130,58,60,-4,26.88,71,451,130,58,60,-4,34.22,72,515,130,58,60,-4,31.78,73,579,130,58,60,-4,12.22,74,643,130,58,60,-4,22.0,75,707,130,58,60,-4,29.34,76,771,130,58,60,-4,24.47,77,835,130,58,60,-4,36.66,78,899,130,58,60,-4,31.78,79,963,130,58,60,-4,34.22,80,3,194,58,60,-4,29.34,81,67,194,58,60,-4,34.22,82,131,194,58,60,-4,31.78,83,195,194,58,60,-4,29.34,84,259,194,58,60,-4,26.88,85,323,194,58,60,-4,31.78,86,387,194,58,60,-4,29.34,87,451,194,58,60,-4,41.53,88,515,194,58,60,-4,29.34,89,579,194,58,60,-4,29.34,90,643,194,58,60,-4,26.88,91,707,194,58,60,-4,12.22,92,771,194,58,60,-4,12.22,93,835,194,58,60,-4,12.22,94,899,194,58,60,-4,20.64,95,963,194,58,60,-4,24.47,96,3,258,58,60,-4,14.66,97,67,258,58,60,-4,24.47,98,131,258,58,60,-4,24.47,99,195,258,58,60,-4,22.0,100,259,258,58,60,-4,24.47,101,323,258,58,60,-4,24.47,102,387,258,58,60,-4,12.22,103,451,258,58,60,-4,24.47,104,515,258,58,60,-4,24.47,105,579,258,58,60,-4,9.78,106,643,258,58,60,-4,9.78,107,707,258,58,60,-4,22.0,108,771,258,58,60,-4,9.78,109,835,258,58,60,-4,36.66,110,899,258,58,60,-4,24.47,111,963,258,58,60,-4,24.47,112,3,322,58,60,-4,24.47,113,67,322,58,60,-4,24.47,114,131,322,58,60,-4,14.66,115,195,322,58,60,-4,22.0,116,259,322,58,60,-4,12.22,117,323,322,58,60,-4,24.47,118,387,322,58,60,-4,22.0,119,451,322,58,60,-4,31.78,120,515,322,58,60,-4,22.0,121,579,322,58,60,-4,22.0,122,643,322,58,60,-4,22.0,123,707,322,58,60,-4,14.7,124,771,322,58,60,-4,11.44,125,835,322,58,60,-4,14.7,126,899,322,58,60,-4,25.7,225,963,322,58,60,-4,24.47,233,3,386,58,60,-4,24.47,237,67,386,58,60,-4,12.22,243,131,386,58,60,-4,24.47,250,195,386,58,60,-4,24.47,193,259,386,58,60,-4,29.34,201,323,386,58,60,-4,29.34,205,387,386,58,60,-4,12.22,211,451,386,58,60,-4,34.22,218,515,386,58,60,-4,31.78,252,579,386,58,60,-4,24.47,220,643,386,58,60,-4,31.78,241,707,386,58,60,-4,24.47,209,771,386,58,60,-4,31.78,191,835,386,58,60,-4,26.88,161,899,386,58,60,-4,14.66}},
-      {face="bold",size=44,glyphs={32,3,514,58,60,-4,12.22,33,67,514,58,60,-4,14.66,34,131,514,58,60,-4,20.86,35,195,514,58,60,-4,24.47,36,259,514,58,60,-4,24.47,37,323,514,58,60,-4,39.12,38,387,514,58,60,-4,31.78,39,451,514,58,60,-4,10.47,40,515,514,58,60,-4,14.66,41,579,514,58,60,-4,14.66,42,643,514,58,60,-4,17.12,43,707,514,58,60,-4,25.7,44,771,514,58,60,-4,12.22,45,835,514,58,60,-4,14.66,46,899,514,58,60,-4,12.22,47,963,514,58,60,-4,12.22,48,3,578,58,60,-4,24.47,49,67,578,58,60,-4,24.47,50,131,578,58,60,-4,24.47,51,195,578,58,60,-4,24.47,52,259,578,58,60,-4,24.47,53,323,578,58,60,-4,24.47,54,387,578,58,60,-4,24.47,55,451,578,58,60,-4,24.47,56,515,578,58,60,-4,24.47,57,579,578,58,60,-4,24.47,58,643,578,58,60,-4,14.66,59,707,578,58,60,-4,14.66,60,771,578,58,60,-4,25.7,61,835,578,58,60,-4,25.7,62,899,578,58,60,-4,25.7,63,963,578,58,60,-4,26.88,64,3,642,58,60,-4,42.91,65,67,642,58,60,-4,31.78,66,131,642,58,60,-4,31.78,67,195,642,58,60,-4,31.78,68,259,642,58,60,-4,31.78,69,323,642,58,60,-4,29.34,70,387,642,58,60,-4,26.88,71,451,642,58,60,-4,34.22,72,515,642,58,60,-4,31.78,73,579,642,58,60,-4,12.22,74,643,642,58,60,-4,24.47,75,707,642,58,60,-4,31.78,76,771,642,58,60,-4,26.88,77,835,642,58,60,-4,36.66,78,899,642,58,60,-4,31.78,79,963,642,58,60,-4,34.22,80,3,706,58,60,-4,29.34,81,67,706,58,60,-4,34.22,82,131,706,58,60,-4,31.78,83,195,706,58,60,-4,29.34,84,259,706,58,60,-4,26.88,85,323,706,58,60,-4,31.78,86,387,706,58,60,-4,29.34,87,451,706,58,60,-4,41.53,88,515,706,58,60,-4,29.34,89,579,706,58,60,-4,29.34,90,643,706,58,60,-4,26.88,91,707,706,58,60,-4,14.66,92,771,706,58,60,-4,12.22,93,835,706,58,60,-4,14.66,94,899,706,58,60,-4,25.7,95,963,706,58,60,-4,24.47,96,3,770,58,60,-4,14.66,97,67,770,58,60,-4,24.47,98,131,770,58,60,-4,26.88,99,195,770,58,60,-4,24.47,100,259,770,58,60,-4,26.88,101,323,770,58,60,-4,24.47,102,387,770,58,60,-4,14.66,103,451,770,58,60,-4,26.88,104,515,770,58,60,-4,26.88,105,579,770,58,60,-4,12.22,106,643,770,58,60,-4,12.22,107,707,770,58,60,-4,24.47,108,771,770,58,60,-4,12.22,109,835,770,58,60,-4,39.12,110,899,770,58,60,-4,26.88,111,963,770,58,60,-4,26.88,112,3,834,58,60,-4,26.88,113,67,834,58,60,-4,26.88,114,131,834,58,60,-4,17.12,115,195,834,58,60,-4,24.47,116,259,834,58,60,-4,14.66,117,323,834,58,60,-4,26.88,118,387,834,58,60,-4,24.47,119,451,834,58,60,-4,34.22,120,515,834,58,60,-4,24.47,121,579,834,58,60,-4,24.47,122,643,834,58,60,-4,22.0,123,707,834,58,60,-4,17.12,124,771,834,58,60,-4,12.31,125,835,834,58,60,-4,17.12,126,899,834,58,60,-4,25.7,225,963,834,58,60,-4,24.47,233,3,898,58,60,-4,24.47,237,67,898,58,60,-4,12.22,243,131,898,58,60,-4,26.88,250,195,898,58,60,-4,26.88,193,259,898,58,60,-4,31.78,201,323,898,58,60,-4,29.34,205,387,898,58,60,-4,12.22,211,451,898,58,60,-4,34.22,218,515,898,58,60,-4,31.78,252,579,898,58,60,-4,26.88,220,643,898,58,60,-4,31.78,241,707,898,58,60,-4,26.88,209,771,898,58,60,-4,31.78,191,835,898,58,60,-4,26.88,161,899,898,58,60,-4,14.66}}
+      {face="plain",size=44,glyphs={32,3,1,58,55,-4,12.22,33,67,1,58,55,-4,12.22,34,131,1,58,55,-4,15.62,35,195,1,58,55,-4,24.47,36,259,1,58,55,-4,24.47,37,323,1,58,55,-4,39.12,38,387,1,58,55,-4,29.35,39,451,1,58,55,-4,8.4,40,515,1,58,55,-4,14.65,41,579,1,58,55,-4,14.65,42,643,1,58,55,-4,17.12,43,707,1,58,55,-4,25.7,44,771,1,58,55,-4,12.22,45,835,1,58,55,-4,14.65,46,899,1,58,55,-4,12.22,47,963,1,58,55,-4,12.22,48,3,57,58,55,-4,24.47,49,67,57,58,55,-4,24.47,50,131,57,58,55,-4,24.47,51,195,57,58,55,-4,24.47,52,259,57,58,55,-4,24.47,53,323,57,58,55,-4,24.47,54,387,57,58,55,-4,24.47,55,451,57,58,55,-4,24.47,56,515,57,58,55,-4,24.47,57,579,57,58,55,-4,24.47,58,643,57,58,55,-4,12.22,59,707,57,58,55,-4,12.22,60,771,57,58,55,-4,25.7,61,835,57,58,55,-4,25.7,62,899,57,58,55,-4,25.7,63,963,57,58,55,-4,24.47,64,3,113,58,55,-4,44.67,65,67,113,58,55,-4,29.35,66,131,113,58,55,-4,29.35,67,195,113,58,55,-4,31.78,68,259,113,58,55,-4,31.78,69,323,113,58,55,-4,29.35,70,387,113,58,55,-4,26.88,71,451,113,58,55,-4,34.22,72,515,113,58,55,-4,31.78,73,579,113,58,55,-4,12.22,74,643,113,58,55,-4,22,75,707,113,58,55,-4,29.35,76,771,113,58,55,-4,24.47,77,835,113,58,55,-4,36.65,78,899,113,58,55,-4,31.78,79,963,113,58,55,-4,34.22,80,3,169,58,55,-4,29.35,81,67,169,58,55,-4,34.22,82,131,169,58,55,-4,31.78,83,195,169,58,55,-4,29.35,84,259,169,58,55,-4,26.88,85,323,169,58,55,-4,31.78,86,387,169,58,55,-4,29.35,87,451,169,58,55,-4,41.53,88,515,169,58,55,-4,29.35,89,579,169,58,55,-4,29.35,90,643,169,58,55,-4,26.88,91,707,169,58,55,-4,12.22,92,771,169,58,55,-4,12.22,93,835,169,58,55,-4,12.22,94,899,169,58,55,-4,20.65,95,963,169,58,55,-4,24.47,96,3,225,58,55,-4,14.65,97,67,225,58,55,-4,24.47,98,131,225,58,55,-4,24.47,99,195,225,58,55,-4,22,100,259,225,58,55,-4,24.47,101,323,225,58,55,-4,24.47,102,387,225,58,55,-4,12.22,103,451,225,58,55,-4,24.47,104,515,225,58,55,-4,24.47,105,579,225,58,55,-4,9.78,106,643,225,58,55,-4,9.78,107,707,225,58,55,-4,22,108,771,225,58,55,-4,9.78,109,835,225,58,55,-4,36.65,110,899,225,58,55,-4,24.47,111,963,225,58,55,-4,24.47,112,3,281,58,55,-4,24.47,113,67,281,58,55,-4,24.47,114,131,281,58,55,-4,14.65,115,195,281,58,55,-4,22,116,259,281,58,55,-4,12.22,117,323,281,58,55,-4,24.47,118,387,281,58,55,-4,22,119,451,281,58,55,-4,31.78,120,515,281,58,55,-4,22,121,579,281,58,55,-4,22,122,643,281,58,55,-4,22,123,707,281,58,55,-4,14.7,124,771,281,58,55,-4,11.43,125,835,281,58,55,-4,14.7,126,899,281,58,55,-4,25.7,225,963,281,58,55,-4,24.47,233,3,337,58,55,-4,24.47,237,67,337,58,55,-4,12.22,243,131,337,58,55,-4,24.47,250,195,337,58,55,-4,24.47,193,259,337,58,55,-4,29.35,201,323,337,58,55,-4,29.35,205,387,337,58,55,-4,12.22,211,451,337,58,55,-4,34.22,218,515,337,58,55,-4,31.78,252,579,337,58,55,-4,24.47,220,643,337,58,55,-4,31.78,241,707,337,58,55,-4,24.47,209,771,337,58,55,-4,31.78,191,835,337,58,55,-4,26.88,161,899,337,58,55,-4,14.65,234,963,337,58,55,-4,24.47,231,3,393,58,55,-4,22,224,67,393,58,55,-4,24.47,192,131,393,58,55,-4,29.35,232,195,393,58,55,-4,24.47,227,259,393,58,55,-4,24.47,249,323,393,58,55,-4,24.47,226,387,393,58,55,-4,24.47,200,451,393,58,55,-4,29.35,244,515,393,58,55,-4,24.47,245,579,393,58,55,-4,24.47,261,643,393,58,55,-4,24.47,263,707,393,58,55,-4,22,281,771,393,58,55,-4,24.47,322,835,393,58,55,-4,9.78,324,899,393,58,55,-4,24.47,347,963,393,58,55,-4,22,378,3,449,58,55,-4,22,380,67,449,58,55,-4,22,260,131,449,58,55,-4,29.35,262,195,449,58,55,-4,31.78,280,259,449,58,55,-4,29.35,321,323,449,58,55,-4,24.47,323,387,449,58,55,-4,31.78,346,451,449,58,55,-4,29.35,377,515,449,58,55,-4,26.88,379,579,449,58,55,-4,26.88}},
+      {face="bold",size=44,glyphs={32,3,513,58,55,-4,12.22,33,67,513,58,55,-4,14.65,34,131,513,58,55,-4,20.86,35,195,513,58,55,-4,24.47,36,259,513,58,55,-4,24.47,37,323,513,58,55,-4,39.12,38,387,513,58,55,-4,31.78,39,451,513,58,55,-4,10.46,40,515,513,58,55,-4,14.65,41,579,513,58,55,-4,14.65,42,643,513,58,55,-4,17.12,43,707,513,58,55,-4,25.7,44,771,513,58,55,-4,12.22,45,835,513,58,55,-4,14.65,46,899,513,58,55,-4,12.22,47,963,513,58,55,-4,12.22,48,3,569,58,55,-4,24.47,49,67,569,58,55,-4,24.47,50,131,569,58,55,-4,24.47,51,195,569,58,55,-4,24.47,52,259,569,58,55,-4,24.47,53,323,569,58,55,-4,24.47,54,387,569,58,55,-4,24.47,55,451,569,58,55,-4,24.47,56,515,569,58,55,-4,24.47,57,579,569,58,55,-4,24.47,58,643,569,58,55,-4,14.65,59,707,569,58,55,-4,14.65,60,771,569,58,55,-4,25.7,61,835,569,58,55,-4,25.7,62,899,569,58,55,-4,25.7,63,963,569,58,55,-4,26.88,64,3,625,58,55,-4,42.9,65,67,625,58,55,-4,31.78,66,131,625,58,55,-4,31.78,67,195,625,58,55,-4,31.78,68,259,625,58,55,-4,31.78,69,323,625,58,55,-4,29.35,70,387,625,58,55,-4,26.88,71,451,625,58,55,-4,34.22,72,515,625,58,55,-4,31.78,73,579,625,58,55,-4,12.22,74,643,625,58,55,-4,24.47,75,707,625,58,55,-4,31.78,76,771,625,58,55,-4,26.88,77,835,625,58,55,-4,36.65,78,899,625,58,55,-4,31.78,79,963,625,58,55,-4,34.22,80,3,681,58,55,-4,29.35,81,67,681,58,55,-4,34.22,82,131,681,58,55,-4,31.78,83,195,681,58,55,-4,29.35,84,259,681,58,55,-4,26.88,85,323,681,58,55,-4,31.78,86,387,681,58,55,-4,29.35,87,451,681,58,55,-4,41.53,88,515,681,58,55,-4,29.35,89,579,681,58,55,-4,29.35,90,643,681,58,55,-4,26.88,91,707,681,58,55,-4,14.65,92,771,681,58,55,-4,12.22,93,835,681,58,55,-4,14.65,94,899,681,58,55,-4,25.7,95,963,681,58,55,-4,24.47,96,3,737,58,55,-4,14.65,97,67,737,58,55,-4,24.47,98,131,737,58,55,-4,26.88,99,195,737,58,55,-4,24.47,100,259,737,58,55,-4,26.88,101,323,737,58,55,-4,24.47,102,387,737,58,55,-4,14.65,103,451,737,58,55,-4,26.88,104,515,737,58,55,-4,26.88,105,579,737,58,55,-4,12.22,106,643,737,58,55,-4,12.22,107,707,737,58,55,-4,24.47,108,771,737,58,55,-4,12.22,109,835,737,58,55,-4,39.12,110,899,737,58,55,-4,26.88,111,963,737,58,55,-4,26.88,112,3,793,58,55,-4,26.88,113,67,793,58,55,-4,26.88,114,131,793,58,55,-4,17.12,115,195,793,58,55,-4,24.47,116,259,793,58,55,-4,14.65,117,323,793,58,55,-4,26.88,118,387,793,58,55,-4,24.47,119,451,793,58,55,-4,34.22,120,515,793,58,55,-4,24.47,121,579,793,58,55,-4,24.47,122,643,793,58,55,-4,22,123,707,793,58,55,-4,17.12,124,771,793,58,55,-4,12.31,125,835,793,58,55,-4,17.12,126,899,793,58,55,-4,25.7,225,963,793,58,55,-4,24.47,233,3,849,58,55,-4,24.47,237,67,849,58,55,-4,12.22,243,131,849,58,55,-4,26.88,250,195,849,58,55,-4,26.88,193,259,849,58,55,-4,31.78,201,323,849,58,55,-4,29.35,205,387,849,58,55,-4,12.22,211,451,849,58,55,-4,34.22,218,515,849,58,55,-4,31.78,252,579,849,58,55,-4,26.88,220,643,849,58,55,-4,31.78,241,707,849,58,55,-4,26.88,209,771,849,58,55,-4,31.78,191,835,849,58,55,-4,26.88,161,899,849,58,55,-4,14.65,234,963,849,58,55,-4,24.47,231,3,905,58,55,-4,24.47,224,67,905,58,55,-4,24.47,192,131,905,58,55,-4,31.78,232,195,905,58,55,-4,24.47,227,259,905,58,55,-4,24.47,249,323,905,58,55,-4,26.88,226,387,905,58,55,-4,24.47,200,451,905,58,55,-4,29.35,244,515,905,58,55,-4,26.88,245,579,905,58,55,-4,26.88,261,643,905,58,55,-4,24.47,263,707,905,58,55,-4,24.47,281,771,905,58,55,-4,24.47,322,835,905,58,55,-4,12.22,324,899,905,58,55,-4,26.88,347,963,905,58,55,-4,24.47,378,3,961,58,55,-4,22,380,67,961,58,55,-4,22,260,131,961,58,55,-4,31.78,262,195,961,58,55,-4,31.78,280,259,961,58,55,-4,29.35,321,323,961,58,55,-4,26.88,323,387,961,58,55,-4,31.78,346,451,961,58,55,-4,29.35,377,515,961,58,55,-4,26.88,379,579,961,58,55,-4,26.88}}
     }}
 end
 local function loadAtlas()
@@ -152,7 +188,9 @@ end
 local function font(px, face) fpx, fface = px, face or "plain" end
 local function face() return (faces and (faces[fface] or faces.plain)) end
 
-local accents = {[225]=97,[233]=101,[237]=105,[243]=111,[250]=117,[241]=110,[252]=117,
+local accents = {[261]=97,[263]=99,[281]=101,[322]=108,[324]=110,[347]=115,[378]=122,[380]=122,[260]=65,[262]=67,[280]=69,[321]=76,[323]=78,[346]=83,[377]=90,[379]=90,
+    [261]=97,[263]=99,[281]=101,[322]=108,[324]=110,[347]=115,[378]=122,[380]=122,[260]=65,[262]=67,[280]=69,[321]=76,[323]=78,[346]=83,[377]=90,[379]=90,
+    [225]=97,[233]=101,[237]=105,[243]=111,[250]=117,[241]=110,[252]=117,
     [193]=65,[201]=69,[205]=73,[211]=79,[218]=85,[209]=78,[220]=85}
 local function glyph(f,b)
     return f.g[b] or f.g[accents[b] or 63]
@@ -277,40 +315,22 @@ local function dist(p)
     return math.sqrt(dx * dx + dy * dy)
 end
 local function distText(m)
-    if m == nil or m >= 1e9 then return "Sin GPS" end
+    if m == nil or m >= 1e9 then return "--" end
     if m < 1000 then return string.format("%.0f m", m) end
     return string.format("%.1f km", m / 1000)
 end
 
--- Read-only estimate for the LP04 v2 story record. Reserve two digits for
+-- Read-only estimate for the v3 story record. Reserve two digits for
 -- the day and one maximum-sized standard takeover. Never call save_set here.
-local function storageHint(mine)
-    -- Budget for the next daily payment as well. A large portfolio may
-    -- fit before its first collection and overflow immediately afterwards.
-    local income = {}
-    for _,e in ipairs(mine) do
-        local p = e.p
-        if not (C.pastDue and C.pastDue(p)) then income[p.id] = C.rentOf(p) end
-    end
-    local bytes = #"v=2;own=;day=31;got=;gang=10511:3:3"
-    local ids,paid = 0,0
-    for id in pairs(C.own) do
-        local n = #tostring(id)
-        ids = ids + 1
-        bytes = bytes + n
-        local amount = C.got(id) + (income[id] or 0)
-        if amount > 0 then
-            paid = paid + 1
-            bytes = bytes + n + 1 + #tostring(math.floor(amount))
-        end
-    end
-    return bytes + math.max(0,ids-1) + math.max(0,paid-1)
+local function storageHint()
+    return C.space()
 end
 
 local cache = { at = -1 }
 local function lists()
     local count = C.ownCount()
-    if C.S.t - cache.at < 0.5 and cache.ownN == count and cache.owner == C.own and cache.size == #C.props then return cache end
+    if C.S.t - cache.at < 0.5 and cache.ownN == count and cache.owner == C.own and cache.size == #C.props and cache.revision==C.P.revision then return cache end
+    cache.revision=C.P.revision
     cache.at, cache.ownN, cache.owner, cache.size = C.S.t, count, C.own, #C.props
     local shops, purchased, collected = 0,0,0
     local mine, sale, here = {}, {}, {}
@@ -340,9 +360,26 @@ local function lists()
     table.sort(sale, byDistance)
     table.sort(here, byDistance)
     cache.shops,cache.purchased,cache.forSale = shops,purchased,#sale
+    local offers = {}
+    local budget=math.max(C.S.bank or 0,C.S.cash or 0)
+    for _,e in ipairs(sale) do
+        if M.sort<=2 or (M.sort==3 and favorites[e.p.id]) or (M.sort==4 and C.priceOf(e.p)<=budget) then
+            if M.sort==2 then e.yieldRate=C.rentOf(e.p)/math.max(1,C.priceOf(e.p)) end
+            table.insert(offers,e)
+        end
+    end
+    if M.sort==2 then
+        table.sort(offers,function(a,b)
+            if a.yieldRate==b.yieldRate then return byDistance(a,b) end
+            return a.yieldRate>b.yieldRate
+        end)
+    end
+    cache.matches=#offers
+    while #offers>40 and M.sort~=3 do table.remove(offers) end
+    cache.offers=offers
     cache.collected = collected
     cache.total,cache.paying = C.rentTotal()
-    cache.bytes = count >= 100 and storageHint(mine) or 0
+    cache.bytes = count >= 50 and storageHint() or 0
     while #sale > 40 do table.remove(sale) end
     cache.mine, cache.sale, cache.here = mine, sale, here
     cache.discover = #mine == 0
@@ -365,7 +402,8 @@ end
 local function currentList(L)
     if M.page == 1 then return L.home end
     if M.page == 2 then return L.around end
-    return L.sale
+    if M.page==4 then return {} end
+    return L.offers
 end
 
 -- Only allow native accept fallback on non-financial screens. Source keys
@@ -394,8 +432,8 @@ local function colorOf(state)
 end
 local function routeButton(p)
     local state = status(p)
-    if not state then return "Marcar en el mapa",WHITE end
-    return gpsText[state],colorOf(state)
+    if not state then return T("Marcar en el mapa"),WHITE end
+    return T(gpsText[state]),colorOf(state)
 end
 
 local function mark(p)
@@ -406,17 +444,17 @@ local function mark(p)
 end
 
 local function shortfall(p)
-    local balance = C.S[M.method]
+    local balance = C.S[account()]
     if type(balance) ~= "number" then return nil end
-    return math.max(0, C.priceOf(p) - balance)
+    return math.max(0, charge(p) - balance)
 end
 
 local function investment(p)
-    local price, got = C.priceOf(p), C.got(p.id)
+    local price, got = C.P.cost(C.priceOf(p),C.P.entries[p.id]), C.got(p.id)
     local ratio = math.min(1,got / math.max(1,price))
-    if got >= price then return "Beneficio en rentas",C.money(got-price),ratio end
-    local days = math.ceil((price-got) / math.max(1,C.rentOf(p)))
-    return string.format("Recuperado %d%%", math.floor(100*ratio)), days .. (days == 1 and " cobro más" or " cobros más"),ratio
+    if got >= price then return T("Beneficio en rentas"),C.money(got-price),ratio end
+    local days = math.ceil((price-got) / math.max(1,C.grossOf(p)))
+    return string.format(T("Recuperado %d%%"), math.floor(100*ratio)), days .. (days == 1 and (" "..T("cobro más")) or (" "..T("cobros más"))),ratio
 end
 
 local function closeDetail()
@@ -424,9 +462,36 @@ local function closeDetail()
 end
 
 function M.input(ctx)
-    C = ctx
+    init(ctx)
     local action = C.phone.action
-    if action == "pago" and (M.page ~= 2 or M.detail) then return false end
+    local option = action=="pago" or action=="A/Cross"
+    if action=="lang" or (M.page==4 and option) then
+        C.setLocale(C.I.next())
+        cache.at=-1
+        return false
+    end
+    if action=="fav" then
+        M.ask=nil
+        local item=cache.offers and cache.offers[M.sel[3]]
+        if M.page==3 and item and not M.detail then
+            local id=item.p.id
+            favorites[id]=not favorites[id] or nil
+            local ids={}
+            for key in pairs(favorites) do table.insert(ids,tostring(key)) end
+            table.sort(ids)
+            pcall(vise.storage.set,"lp_favorites",table.concat(ids,","))
+            cache.at=-1
+            if M.sort==3 then M.sel[3]=math.max(1,M.sel[3]-1) end
+        end
+        return false
+    end
+    if M.page==3 and action=="pago" then
+        M.sort=M.sort%#filters+1
+        M.sel[3],M.ask,cache.at=1,nil,-1
+        C.pay.refresh()
+        return false
+    end
+    if action=="pago" and M.page==1 and not M.detail then return false end
     local ok = action ~= nil
     -- Only the original two actions can confirm purchases/sales.
     local financial = action == "Enter" or action == "X/Square"
@@ -452,21 +517,32 @@ function M.input(ctx)
         if not p or M.detailOwner ~= C.own then closeDetail() return false end
         if M.preview then
             if C.own[p.id] then closeDetail() else mark(p) end
-        elseif not financial then
-            M.ask = nil
         elseif not C.own[p.id] then
             closeDetail()
-        elseif M.ask and M.ask.what == "sell" and M.ask.id == p.id then
-            M.ask = nil
-            if C.sell(p) then closeDetail() cache.at = -1 M.sel[1] = 1 end
+        elseif option then
+            M.action=M.action%3+1
+            M.ask=nil
+        elseif not financial or C.pastDue(p) or not C.pay.allowed() then
+            M.ask=nil
         else
-            M.ask = {what="sell", id=p.id, owner=C.own, untilT=C.S.t+C.CONFIRM}
+            local q=quote(p)
+            if not q then M.ask=nil return false end
+            if M.ask and M.ask.what=="manage" and M.ask.id==p.id then
+                local previousQ=M.ask.q
+                M.ask=nil
+                if previousQ.action==q.action and C.manage(p,previousQ) then
+                    cache.at=-1
+                    if q.action=="sell" then closeDetail() M.sel[1]=1 end
+                end
+            else
+                M.ask={what="manage",id=p.id,owner=C.own,q=q,untilT=C.S.t+C.CONFIRM}
+            end
         end
         return false
     end
     local lr = (pressed("RIGHT", "DPAD_RIGHT") and 1) or (pressed("LEFT", "DPAD_LEFT") and -1) or 0
     if lr ~= 0 then
-        M.page = (M.page - 1 + lr) % 3 + 1
+        M.page = (M.page - 1 + lr) % #M.TABS + 1
         M.ask = nil
         return false
     end
@@ -489,6 +565,7 @@ function M.input(ctx)
         if L.discover and action == "teclado-X" then
             mark(p)
         else
+            M.action=1
             M.detail, M.ask, M.preview, M.detailOwner = p.id, nil, L.discover, C.own
         end
     elseif M.page == 3 then
@@ -499,7 +576,7 @@ function M.input(ctx)
         if action ~= "pago" then mark(p) end
     elseif (action == "pago" or action == "A/Cross") and not C.own[p.id] then
         M.ask = nil
-        M.method = M.method == "bank" and "cash" or "bank"
+        M.method = methods[M.method]
         C.pay.refresh()
     elseif not financial then
         M.ask = nil
@@ -525,18 +602,18 @@ end
 
 local function header()
     rect(0, 0, CW, 96, PANEL, 1)
-    font(28, "bold")
-    text(24, 22, "Propiedades", WHITE)
-    local method = M.page == 2 and M.method or "bank"
+    font(25, "bold")
+    text(24, 22, fit(T("Propiedades"),210), WHITE)
+    local method = M.page == 2 and account() or "bank"
     local bank = C.pay.names[method] .. " " .. (C.S[method] and C.money(C.S[method]) or "--")
     font(18)
     if tw(bank) > CW - 235 then font(15) end
     textR(CW - 24, 30, bank, GREEN)
-    local tabW = CW / 3
+    local tabW = CW / #M.TABS
     for i, name in ipairs(M.TABS) do
         local x = (i - 1) * tabW
-        font(20, i == M.page and "bold" or "plain")
-        textC(x, tabW, 66, name, i == M.page and WHITE or MUTED)
+        font(17, i == M.page and "bold" or "plain")
+        textC(x, tabW, 66, fit(T(name),tabW-6), i == M.page and WHITE or MUTED)
         if i == M.page then rect(x + 24, 90, tabW - 48, 4, GOLD, 1) end
     end
     hline(0, CW, 96, BORDER, 1)
@@ -549,7 +626,7 @@ local function footer(hint)
         rect(0,CH-52,CW,52,PANEL,1)
         hline(0,CW,CH-52,BORDER,1)
         font(16,"bold")
-        textC(0,CW,CH-34,fit(gpsText[r.state] .. " / " .. C.pname(r.p),CW-28),colorOf(r.state))
+        textC(0,CW,CH-34,fit(T(gpsText[r.state]) .. " / " .. C.pname(r.p),CW-28),colorOf(r.state))
         return
     end
     rect(0, CH - 52, CW, 52, PANEL, 1)
@@ -561,7 +638,7 @@ end
 
 local function scrollList(list, sel, y0, y1, rowH, draw)
     sel = math.clamp(sel,1,math.max(1,#list))
-    local fitN = math.clamp(math.floor((spriteLimit - spriteCount - 58) / 68), 1, 4)
+    local fitN = math.clamp(math.floor((spriteLimit - spriteCount - 58) / 75), 1, 4)
     fitN = math.min(fitN, math.max(1, math.floor((y1 - y0) / rowH)))
     local step = math.min(134, math.floor((y1 - y0) / fitN))
     local first = math.clamp(sel - math.floor(fitN / 2), 1, math.max(1, #list - fitN + 1))
@@ -572,7 +649,7 @@ local function scrollList(list, sel, y0, y1, rowH, draw)
     clip = nil
     if #list > fitN then
         font(14)
-        textR(CW - 16, y1 + 4, string.format("%d de %d", sel, #list), DIM)
+        textR(CW - 16, y1 + 4, sel.."/"..#list, DIM)
     end
 end
 
@@ -590,12 +667,12 @@ end
 -- reports real earnings. Rows below it show offers, never fictional assets.
 local function discover(L)
     font(18,"bold")
-    text(24, 232, "Cerca de ti", WHITE)
+    text(24, 232, T("Cerca de ti"), WHITE)
     font(16)
-    textR(CW-24,234,"Precio / renta", MUTED)
+    textR(CW-24,234,T("Precio / renta"), MUTED)
     if #L.sale == 0 then
-        textC(0,CW,324,"No hay negocios disponibles.",MUTED)
-        footer("Izq / Der: páginas    B: salir")
+        textC(0,CW,324,T("No hay negocios disponibles."),MUTED)
+        footer(T("Izq / Der: páginas    B: salir"))
         return
     end
     scrollList(L.sale,M.sel[1],264,CH-80,85,function(e,on,y,step)
@@ -608,14 +685,14 @@ local function discover(L)
         text(34,y+13,fit(C.pname(p),CW-86-tw(price)),WHITE)
         textR(CW-34,y+13,price,GOLD)
         font(16)
-        local rent = C.money(C.rentOf(p)) .. " al día"
+        local rent = C.money(C.rentOf(p)) .. (" "..T("al día"))
         local location = distText(e.d)
         local state = status(p)
-        if state then location = gpsTag[state] .. " / " .. location end
+        if state then location = T(gpsTag[state]) .. " / " .. location end
         text(34,y+45,fit(location,CW-86-tw(rent)),colorOf(state))
         textR(CW-34,y+45,rent,GREEN)
     end)
-    footer("Enter / A: ficha    Tecla X: marcar")
+    footer(T("Enter ficha   X mapa   L idioma"))
 end
 
 local function mine(L)
@@ -624,15 +701,15 @@ local function mine(L)
     local n, gotAll = #L.mine,L.collected
     rect(16, 112, CW - 32, 104, PANEL2, 1)
     font(18)
-    text(32, 124, string.format("Negocios: %d de %d", L.purchased, L.shops), MUTED)
+    text(32, 124, string.format(T("Negocios %d/%d"), L.purchased, L.shops), MUTED)
     local extras = n - L.purchased
-    if extras > 0 then textR(CW - 32,124,"Otros: " .. extras,MUTED) end
+    if extras > 0 then textR(CW - 32,124,(T("Otros:").." ") .. extras,MUTED) end
     font(28, "bold")
     text(32, 150, C.money(total), GREEN)
     font(18)
-    textR(CW - 32, 158, "al día", MUTED)
-    if n > paying then text(32,185,"Impago: " .. (n-paying),RED) end
-    textR(CW - 32, 185, "Cobrado: " .. C.money(gotAll), MUTED)
+    textR(CW - 32, 158, T("al día"), MUTED)
+    if n > paying then text(32,185,(T("Impago:").." ") .. (n-paying),RED) end
+    textR(CW - 32, 185, (T("Cobrado:").." ") .. C.money(gotAll), MUTED)
     rect(16,214,CW-32,3,BORDER,1)
     if L.purchased > 0 and L.shops > 0 then
         rect(16,214,(CW-32)*L.purchased/L.shops,3,GOLD,1)
@@ -640,7 +717,7 @@ local function mine(L)
     local y0 = 232
     if L.bytes >= 3481 then
         font(17, "bold")
-        local warn = L.bytes >= 4096 and "El próximo cobro podría no guardarse." or "Queda poco espacio para guardar los cobros."
+        local warn = L.bytes >= 4096 and T("El próximo cobro podría no guardarse.") or T("Queda poco espacio para guardar los cobros.")
         text(24,231,fit(warn,CW-48), L.bytes >= 4096 and RED or GOLD)
         y0 = 265
     end
@@ -658,60 +735,74 @@ local function mine(L)
         font(20, "bold")
         textR(CW - 34, y + 12, C.money(due and 0 or C.rentOf(p)), due and RED or GREEN)
         font(16)
-        textR(CW - 34, y + 42, due and "IMPAGO" or "al día", due and RED or MUTED)
+        textR(CW - 34, y + 42, due and T("IMPAGO") or T("al día"), due and RED or MUTED)
     end)
-    footer("Arriba / Abajo: elegir    X / Enter: abrir    B: salir")
+    footer(T("Enter ficha   L idioma   B salir"))
 end
 
 local function mineDetail()
     local p = C.findProp(M.detail)
-    if not p or not C.own[p.id] then M.detail, M.ask = nil, nil return end
+    if not p or not C.own[p.id] then closeDetail() return end
     font(18)
-    text(24, 116, "< Volver (B)", MUTED)
+    text(24, 116, T("< Volver (B)"), MUTED)
     font(28, "bold")
     text(24, 150, fit(C.pname(p), CW - 48), WHITE)
     font(18)
     text(24, 190, fit(C.about(p), CW - 48), MUTED)
     local due = C.pastDue and C.pastDue(p)
-    local y = 240
-    kv(y, "Dirección", fit(C.addr(p) or "Sin calle cercana", CW - 260)); y += 48
-    kv(y, "Precio pagado", C.money(C.priceOf(p))); y += 48
-    kv(y, "Ingresos diarios", C.money(due and 0 or C.rentOf(p)), due and RED or GREEN); y += 48
-    kv(y, "Total cobrado", C.money(C.got(p.id)), GREEN); y += 48
-    kv(y, "Venta (50%)", C.money(C.sellValue(p)), GOLD); y += 48
-    kv(y, "Distancia", distText(dist(p))); y += 48
-    local label,value,ratio = investment(p)
-    kv(y,label,value,ratio == 1 and GREEN or GOLD)
+    local entry = C.P.entries[p.id]
+    local q,action=quote(p)
+    local y=224
+    kv(y,T("Inversión"),C.money(C.P.cost(C.priceOf(p),entry))) y+=44
+    kv(y,T("Nivel"),(entry and entry.level or 0).." / 3") y+=44
+    kv(y,T("Renta neta"),due and T("Impago") or C.money(C.rentOf(p)),due and RED or GREEN) y+=44
+    kv(y,T("Rentas brutas"),C.money(C.got(p.id))) y+=44
+    kv(y,T("Deuda"),C.money(entry and entry.debt or 0),GOLD) y+=44
+    local label,value,ratio=investment(p)
+    kv(y,label,value,GREEN)
     rect(32,y+35,CW-64,5,PANEL2,1)
-    if ratio > 0 then rect(32,y+35,(CW-64)*ratio,5,ratio == 1 and GREEN or GOLD,1) end
-    y += 54
-    if due then
-        font(18, "bold")
-        textC(0, CW, y + 8, "IMPAGO: ocupada por una banda", RED)
-        y += 40
-    end
-    local asking = M.ask and M.ask.what == "sell" and M.ask.id == p.id
-    rect(32, CH - 140, CW - 64, 64, asking and ORANGE or PANEL2, 1)
-    font(22, "bold")
-    textC(32, CW - 64, CH - 122, asking and "Confirmar venta" or ("Vender por " .. C.money(C.sellValue(p))), WHITE)
-    footer("Enter / X del mando: vender dos veces    B: volver")
+    if ratio>0 then rect(32,y+35,(CW-64)*ratio,5,GREEN,1) end
+    y+=56
+    if q and action=="loan" then
+        kv(y,T("Deuda con 10%"),C.money(q.entry.debt),GOLD)
+    elseif q and action=="upgrade" then
+        local gross=C.P.gross(p.rent or C.grossOf(p)*5/(5+q.entry.level-1),q.entry)
+        kv(y,T("Nueva renta"),C.money((C.P.net(gross,q.entry))),GREEN)
+    elseif action=="sell" then
+        kv(y,T("Venta base"),C.money(math.floor(C.priceOf(p)/2)))
+    else kv(y,T("Dirección"),C.addr(p) or "--") end
+    font(17,"bold")
+    textC(0,CW,596,fit(T("O / A  Cambiar acción"),CW-44),GOLD)
+    font(16)
+    local note = action=="sell" and T("50% menos deuda") or (action=="upgrade" and T("+20% de renta base") or T("Cuota del 50% de la renta"))
+    textC(0,CW,641,fit(note,CW-40),MUTED)
+    rect(32,CH-140,CW-64,64,M.ask and ORANGE or PANEL2,1)
+    font(20,"bold")
+    textC(32,CW-64,CH-122,fit(actionLabel(p,q,action),CW-80),WHITE)
+    footer(T("Enter / X x2   B volver"))
 end
 
-local function paymentPicker()
+local function paymentPicker(p)
     font(16,"bold")
-    text(32,535,"PAGO",MUTED)
-    textR(CW-32,535,"Cambiar con O / A / Cruz",GOLD)
-    local w = (CW-76)/2
-    for i, method in ipairs({"bank","cash"}) do
-        local x = 32 + (i-1)*(w+12)
-        local selected = M.method == method
-        local amount = C.S[method]
-        rect(x,565,w,88,selected and PANEL2 or PANEL,1)
-        if selected then rect(x,565,w,4,GOLD,1) end
-        font(18,"bold")
-        text(x+14,581,(selected and "> " or "") .. C.pay.names[method],selected and GOLD or MUTED)
-        font(21,"bold")
-        text(x+14,614,amount and C.money(amount) or "No disponible",amount and WHITE or MUTED)
+    text(32,525,T("PAGO"),MUTED)
+    textR(CW-32,525,"O / A",GOLD)
+    local w=(CW-80)/3
+    for i,method in ipairs({"bank","cash","mortgage"}) do
+        local x=32+(i-1)*(w+8)
+        local selected=M.method==method
+        local amount=C.S[method]
+        if method=="mortgage" then amount=C.P.purchase(C.priceOf(p),true) end
+        rect(x,551,w,78,selected and PANEL2 or PANEL,1)
+        if selected then rect(x,551,w,4,GOLD,1) end
+        font(16,"bold")
+        textC(x,w,565,fit(C.pay.names[method],w-6),selected and GOLD or MUTED)
+        font(15,"bold")
+        textC(x,w,594,fit(amount and C.money(amount) or "--",w-4),amount and WHITE or MUTED)
+    end
+    if M.method=="mortgage" then
+        local _,e=charge(p)
+        font(15)
+        textC(0,CW,641,fit(T("Deuda con 10%").." "..C.money(e.debt).." / "..T("Renta diaria").." -50%",CW-36),GOLD)
     end
 end
 
@@ -725,55 +816,64 @@ local function offer(p,d,preview,count)
     local due = C.pastDue and C.pastDue(p)
     font(16,"bold")
     if preview then
-        text(24,112,"< Volver",MUTED)
-        textR(CW-24,112,"En venta",GOLD)
+        text(24,112,T("< Volver"),MUTED)
+        textR(CW-24,112,T("En venta"),GOLD)
     elseif far then
-        text(24,112,"Negocio en venta más cercano",GOLD)
+        text(24,112,T("Negocio en venta más cercano"),GOLD)
     elseif count > 1 then
-        textR(CW-24,112,string.format("%d de %d (Arriba / Abajo)",M.sel[2],count),MUTED)
+        textR(CW-24,112,M.sel[2].."/"..count,MUTED)
     else
-        text(24,112,yours and "En propiedad" or "Aquí",GOLD)
+        text(24,112,yours and T("En propiedad") or T("Aquí"),GOLD)
     end
     font(28,"bold")
-    text(24,144,fit(C.pname(p),CW-48),WHITE)
+    text(24,144,fit(firstChars(C.pname(p),26),CW-48),WHITE)
     font(18)
-    text(24,184,fit(C.about(p),CW-48),MUTED)
+    text(24,184,fit(firstChars(C.about(p),29),CW-48),MUTED)
     local y = 230
-    kv(y,"Precio",price,GOLD); y += 48
-    kv(y,"Renta diaria",due and "Impago" or C.money(C.rentOf(p)),due and RED or GREEN); y += 48
-    local days = math.ceil(C.priceOf(p) / math.max(1, C.rentOf(p)))
-    kv(y, "Amortización", days == 1 and "1 día" or string.format("%d días", days)); y += 48
-    kv(y,"Dirección",C.addr(p) or "Sin calle cercana"); y += 48
-    kv(y,"Distancia",distText(d)); y += 48
+    local diff=C.priceOf(p)-C.basePrice(p)
+    if diff~=0 and not yours then price=price.." ("..(diff>0 and "+" or "")..math.round(100*diff/C.basePrice(p)).."%)" end
+    kv(y,T("Precio"),price,GOLD); y += 48
+    kv(y,T("Renta diaria"),due and T("Impago") or C.money(C.rentOf(p)),due and RED or GREEN); y += 48
+    local _,planned=charge(p)
+    local days=math.ceil((C.priceOf(p)+(not preview and not yours and not far and planned.fees or 0))/math.max(1,C.grossOf(p)))
+    kv(y, T("Amortización"), days == 1 and T("1 día") or string.format(T("%d días"), days)); y += 48
     local route = preview or far
+    if route or yours then
+        kv(y,T("Dirección"),C.addr(p) or T("Sin calle cercana")); y+=48
+        kv(y,T("Distancia"),distText(d)); y+=48
+    else
+        if M.method=="mortgage" then kv(y,T("Entrada").." 25%",C.money((charge(p))),GOLD)
+        else kv(y,T("Distancia"),distText(d)) end
+        y+=52
+    end
     local allowed, reason = C.pay.allowed()
     if not yours and not route then
-        paymentPicker()
-        if missing == nil then kv(y,"Saldo","No disponible",MUTED)
-        elseif missing > 0 then kv(y,"Te faltan",C.money(missing),GOLD)
-        else kv(y,"Saldo tras la compra",C.money(C.S[M.method]-C.priceOf(p)),GREEN) end
+        paymentPicker(p)
+        if missing == nil then kv(y,T("Saldo"),T("No disponible"),MUTED)
+        elseif missing > 0 then kv(y,T("Te faltan"),C.money(missing),GOLD)
+        else kv(y,T("Tras la compra"),C.money(C.S[account()]-charge(p)),GREEN) end
     end
     local asking = M.ask and M.ask.what == "buy" and M.ask.id == p.id
-    local button, hint, tint = "", "Izq / Der: páginas    B: salir", WHITE
+    local button, hint, tint = "", T("Izq / Der: páginas    B: salir"), WHITE
     if yours then
-        button,tint = "Ya es tuya",GREEN
+        button,tint = T("Ya es tuya"),GREEN
     elseif route then
         font(18)
-        local guide = far and ("Acércate a " .. C.BUY_NEAR .. " m para comprar en 'Aquí'.") or "Abre 'Aquí' para comprar este negocio."
+        local guide = far and (T("Comprar a menos de").." "..C.BUY_NEAR.." m") or T("Abre 'Aquí' para comprar este negocio.")
         textC(0,CW,568,fit(guide,CW-48),MUTED)
         button,tint = routeButton(p)
-        hint = preview and "Enter / X / A: marcar    B / Retroceso: volver" or "Enter / X / A: marcar    B: salir"
+        hint = preview and T("Enter / X / A: marcar    B / Retroceso: volver") or T("Enter / X / A: marcar    B: salir")
     elseif not allowed then
         button,tint = reason,RED
     elseif missing == nil or missing > 0 then
-        button = missing == nil and C.pay.names[M.method] .. " no disponible" or "Saldo insuficiente"
+        button = missing == nil and T("No disponible") or T("Saldo insuficiente")
         tint = GOLD
     else
-        button = (asking and "Confirmar" or "Comprar") .. " / " .. C.pay.names[M.method] .. " / " .. price
-        hint = asking and "Enter / X / Cuadrado para confirmar" or "Pulsa dos veces Enter / X / Cuadrado"
+        button = (asking and T("Confirmar") or T("Comprar")) .. " / " .. C.pay.names[M.method] .. " / " .. C.money((charge(p)))
+        hint = "Enter / X   x2"
         if asking then
             font(17,"bold")
-            textC(0,CW,679,"Confirma en " .. math.max(0,math.ceil(M.ask.untilT-C.S.t)) .. " s",GOLD)
+            textC(0,CW,679,math.max(0,math.ceil(M.ask.untilT-C.S.t)) .. " s",GOLD)
         end
     end
     rect(32,CH-140,CW-64,64,asking and ORANGE or PANEL2,1)
@@ -787,45 +887,66 @@ local function here(L)
     local e = L.around[M.sel[2]] or L.around[1]
     if not e then
         font(20,"bold")
-        textC(0,CW,225,L.forSale == 0 and "No quedan negocios en venta." or "Sin negocios cercanos",WHITE)
-        footer("Izq / Der: páginas    B: salir")
+        textC(0,CW,225,L.forSale == 0 and T("No quedan negocios en venta.") or T("Sin negocios cercanos"),WHITE)
+        footer(T("Izq / Der: páginas    B: salir"))
         return
     end
     offer(e.p,e.d,false,#L.here)
 end
 
 local function forSale(L)
-    if #L.sale == 0 then
-        font(20)
-        textC(0, CW, 200, "¡Todo es tuyo!", WHITE)
-        footer("Izq / Der: páginas    B: salir")
-        return
-    end
     font(16)
-    text(24, 112, "Por cercanía", MUTED)
-    textR(CW-24,112,string.format("%d de %d en venta",#L.sale,L.forSale),MUTED)
-    scrollList(L.sale, M.sel[3], 140, CH - 80, 76, function(e, on, y, step)
-        local p = e.p
-        rect(16, y, CW - 32, step-10, on and PANEL2 or PANEL, 1)
-        if on then rect(16, y, 5, step-10, GOLD, 1) end
-        y += math.floor((step-76)/2)
-        font(20, "bold")
-        text(34, y + 12, fit(C.pname(p), CW - 200), WHITE)
+    text(24,112,"O / "..T(filters[M.sort]),GOLD)
+    textR(CW-24,112,"F / Y  "..T("Favoritos"),MUTED)
+    if #L.offers==0 then
+        textC(0,CW,238,T("Sin resultados"),WHITE)
+    else
+        scrollList(L.offers,M.sel[3],153,CH-84,76,function(e,on,y,step)
+            local p=e.p
+            rect(16,y,CW-32,step-10,on and PANEL2 or PANEL,1)
+            if on then rect(16,y,5,step-10,GOLD,1) end
+            y+=math.floor((step-76)/2)
+            font(19,"bold")
+            local name=(favorites[p.id] and "* " or "")..C.pname(p)
+            text(34,y+12,fit(firstChars(name,23),CW-195),WHITE)
+            textR(CW-34,y+12,C.money(C.priceOf(p)),GOLD)
+            font(16)
+            local rate=string.format("%.2f%%",100*C.rentOf(p)/C.priceOf(p))
+            text(34,y+42,rate.." / "..T("al día"),GREEN)
+            local state=status(p)
+            textR(CW-34,y+42,fit((state and (T(gpsTag[state]).." ") or "")..distText(e.d),155),colorOf(state))
+        end)
+    end
+    footer(T("Enter / X marcar   O filtro"))
+end
+
+local function balance()
+    font(19,"bold")
+    text(24,122,T("Historial diario"),WHITE)
+    font(16)
+    textR(CW-24,124,T("Bruto / Neto"),MUTED)
+    if #C.P.history==0 then textC(0,CW,225,T("Sin cobros todavía"),MUTED) end
+    for i,h in ipairs(C.P.history) do
+        local y=167+(i-1)*76
+        rect(16,y,CW-32,65,PANEL,1)
+        font(17,"bold")
+        text(32,y+21,T("Día").." "..h.day,WHITE)
         font(16)
-        text(34, y + 42, fit(C.about(p), CW - 200), MUTED)
-        font(20, "bold")
-        textR(CW - 34, y + 12, C.money(C.priceOf(p)), GOLD)
-        font(16)
-        local state = status(p)
-        local label = (state and (gpsTag[state] .. "  ") or "") .. distText(e.d)
-        textR(CW-34,y+42,fit(label,151),colorOf(state))
-    end)
-    footer("Arriba / Abajo: elegir    Enter / X / A: marcar")
+        textR(CW-32,y+21,fit(C.money(h.gross).." / "..C.money(h.net),CW-160),GREEN)
+    end
+    local debt=0
+    for _,e in pairs(C.P.entries) do debt+=e.debt end
+    kv(570,T("Deuda"),C.money(debt),GOLD)
+    kv(624,T("Renta neta"),C.money((C.rentTotal())),GREEN)
+    rect(24,703,CW-48,68,PANEL2,1)
+    font(20,"bold")
+    textC(0,CW,724,"L / O / A    "..C.I.name(),GOLD)
+    footer(T("Cambiar idioma").."   /   L")
 end
 
 -- Compact views share selection, transaction prompts and cache with M.input.
 function M.compact(ctx)
-    C = ctx
+    init(ctx)
     local L = lists()
     local rows = {}
     local function add(s,c)
@@ -835,62 +956,83 @@ function M.compact(ctx)
     local list = currentList(L)
     local k = math.clamp(M.sel[M.page],1,math.max(1,#list))
     local p = M.detail and C.findProp(M.detail) or (list[k] and list[k].p)
-    add("PROPIEDADES   Banco " .. (C.S.bank and C.money(C.S.bank) or "--"),GOLD)
+    add(T("Propiedades").."   "..T("Banco").." " .. (C.S.bank and C.money(C.S.bank) or "--"),GOLD)
     if M.page == 1 and not M.detail then
-        add(string.format("Negocios: %d de %d",L.purchased,L.shops),WHITE)
-        if L.bytes >= 3481 then add("Poco espacio para guardar cobros",GOLD) end
+        add(string.format(T("Negocios %d/%d"),L.purchased,L.shops),WHITE)
+        if L.bytes >= 3481 then add(T("Poco espacio para guardar cobros"),GOLD) end
     end
-    add("< " .. M.TABS[M.page] .. " >   " .. (#list == 0 and "0" or (k .. "/" .. #list)),MUTED)
-    if p then
-        add(C.pname(p))
-        add((C.own[p.id] and "Tuya" or "Precio " .. C.money(C.priceOf(p))) .. "   " .. distText(dist(p)))
+    add("< " .. T(M.TABS[M.page]) .. " >   " .. (#list == 0 and "0" or (k .. "/" .. #list)),MUTED)
+    if M.page==3 then add("O "..T(filters[M.sort]).."   F/Y "..T("Favoritos"),GOLD) end
+    if M.page==4 then
+        add(T("Historial diario").." / "..T("Bruto / Neto"))
+        for _,h in ipairs(C.P.history) do add(T("Día").." "..h.day.."  "..C.money(h.gross).." / "..C.money(h.net),GREEN) end
+        if #C.P.history==0 then add(T("Sin cobros todavía")) end
+        local debt=0
+        for _,e in pairs(C.P.entries) do debt+=e.debt end
+        add(T("Deuda").." "..C.money(debt),GOLD)
+        add("L / O / A   "..C.I.name(),GOLD)
+    elseif p then
+        add((favorites[p.id] and "* " or "")..C.pname(p))
+        if M.page==3 then add(string.format("%.2f%%",100*C.rentOf(p)/C.priceOf(p)).." / "..T("al día")) end
+        add((C.own[p.id] and T("Tuya") or (T("Precio").." ") .. C.money(C.priceOf(p))) .. "   " .. distText(dist(p)))
         local due = C.pastDue and C.pastDue(p)
-        add(due and "IMPAGO" or ("Al día " .. C.money(C.rentOf(p))),due and RED or GREEN)
+        add(due and T("IMPAGO") or ((T("Al día").." ") .. C.money(C.rentOf(p))),due and RED or GREEN)
         if M.detail and M.preview then
-            add(C.addr(p) or "Sin dirección")
-            add(gpsText[status(p)] or "Enter / X / A Marcar destino",colorOf(status(p)))
+            add(C.addr(p) or T("Sin dirección"))
+            add((status(p) and T(gpsText[status(p)])) or T("Enter / X / A Marcar destino"),colorOf(status(p)))
         elseif M.detail then
-            add(C.addr(p) or "Sin dirección")
-            add("Cobrado " .. C.money(C.got(p.id)))
+            add(C.addr(p) or T("Sin dirección"))
+            add((T("Cobrado").." ") .. C.money(C.got(p.id)))
             local label,value = investment(p)
             add(label .. " / " .. value,GREEN)
-            add("Venta " .. C.money(C.sellValue(p)))
-            add(M.ask and "Enter / X mando Confirmar venta" or "Enter / X mando Vender",GOLD)
-        elseif M.page == 1 then add(L.discover and (gpsText[status(p)] or "En venta cerca de ti / Enter Ver ficha") or "Enter Ver detalles",GOLD)
+            local q,action=quote(p)
+            local entry=C.P.entries[p.id]
+            add(T("Nivel").." "..(entry and entry.level or 0).."/3   "..T("Deuda").." "..C.money(entry and entry.debt or 0))
+            if q and action=="loan" then add(T("Deuda con 10%").." "..C.money(q.entry.debt)) end
+            if action=="loan" or action=="repay" then add(T("Cuota del 50% de la renta")) end
+            add(T("O / A  Cambiar acción"),MUTED)
+            add(actionLabel(p,q,action),GOLD)
+        elseif M.page == 1 then add(L.discover and ((status(p) and T(gpsText[status(p)])) or T("En venta cerca de ti / Enter Ver ficha")) or T("Enter Ver detalles"),GOLD)
         elseif M.page == 2 then
             local missing = shortfall(p)
-            if C.own[p.id] then add("Ya es tuya",GREEN)
-            elseif #L.here == 0 then add(gpsText[status(p)] or "Enter / X / A Marcar destino",colorOf(status(p)))
+            if C.own[p.id] then add(T("Ya es tuya"),GREEN)
+            elseif #L.here == 0 then add((status(p) and T(gpsText[status(p)])) or T("Enter / X / A Marcar destino"),colorOf(status(p)))
             else
                 local allowed, reason = C.pay.allowed()
-                add("Efectivo " .. (C.S.cash and C.money(C.S.cash) or "--"))
-                add("O / A / Cruz    > " .. C.pay.names[M.method],GOLD)
+                add((T("Efectivo").." ") .. (C.S.cash and C.money(C.S.cash) or "--"))
+                add((T("O / A / Cruz    >").." ") .. C.pay.names[M.method],GOLD)
+                if M.method=="mortgage" then
+                    local cost,e=charge(p)
+                    add(T("Entrada").." "..C.money(cost))
+                    add(T("Deuda con 10%").." "..C.money(e.debt))
+                    add(T("Cuota del 50% de la renta"))
+                end
                 if not allowed then add(reason,RED)
-                elseif missing == nil then add("Saldo no disponible",MUTED)
-                elseif missing > 0 then add("Te faltan " .. C.money(missing),GOLD)
+                elseif missing == nil then add(T("Saldo no disponible"),MUTED)
+                elseif missing > 0 then add((T("Te faltan").." ") .. C.money(missing),GOLD)
                 else
-                    add("Tras la compra " .. C.money(C.S[M.method]-C.priceOf(p)),GREEN)
-                    add(M.ask and "Enter / X mando Confirmar compra" or "Enter / X mando Comprar",GOLD)
+                    add((T("Tras la compra").." ") .. C.money(C.S[account()]-charge(p)),GREEN)
+                    add(M.ask and T("Enter / X mando Confirmar compra") or T("Enter / X mando Comprar"),GOLD)
                 end
             end
-        else add(gpsText[status(p)] or "Enter / X / A Marcar destino",colorOf(status(p))) end
-    elseif M.page == 1 then add("Aún no tienes propiedades")
-    elseif M.page == 2 then add("Nada a menos de " .. C.BUY_NEAR .. " m")
-    else add("Todo es tuyo") end
+        else add((status(p) and T(gpsText[status(p)])) or T("Enter / X / A Marcar destino"),colorOf(status(p))) end
+    elseif M.page == 1 then add(T("Aún no tienes propiedades"))
+    elseif M.page == 2 then add(T("Sin negocios cercanos"))
+    else add(T("Sin resultados")) end
     if C.S.msg and C.S.t < C.S.msgUntil then add(C.S.msg,GREEN) end
-    add(M.detail and "B Volver" or "Izq Der página   Arr Aba elegir",MUTED)
-    add("X / Enter   B / Retroceso   F7 Vista",MUTED)
+    add(M.detail and T("B Volver") or T("Izq Der página   Arr Aba elegir"),MUTED)
+    add("X / Enter    B    F7    L "..C.I.name(),MUTED)
     return rows
 end
 
 ---------------------------------------------------------------- every tick: put the page on the phone
 
 function M.screenStep(ctx, ped, open)
-    C = ctx
+    init(ctx)
     spriteCount, M.overLimit = 0, false
     local r = C.nav.current
     M.wp = r and r.state=="ok" and r.p.id or nil
-    if open then once("patch04", "LP04 interfaz 0.6.0 activa") end
+    if open then once("patch04", "LP04 interfaz 0.7.0 activa") end
     if not open then
         if M.wasOpen then
             M.wasOpen, M.live = false, false
@@ -964,7 +1106,7 @@ function M.screenStep(ctx, ped, open)
                 else closeDetail() mine(L) end
             elseif M.detail then mineDetail() else mine(L) end
         elseif M.page == 2 then here(L)
-        else forSale(L) end
+        elseif M.page==3 then forSale(L) else balance() end
     end)
     clip = nil
     C.call("HUD::SET_TEXT_RENDER_ID", "i32->", 1)
@@ -989,7 +1131,7 @@ end
 
 -- lines: { text, size (fraction of screen height), colour }; drawn from on_tick on the screen (render id 1).
 function M.bigText(ctx, list, yFrac)
-    C = ctx
+    init(ctx)
     if not atlas then return false end
     -- Keep the passive proximity caption off the phone. Transaction
     -- confirmations and alerts must still be shown.
@@ -997,7 +1139,7 @@ function M.bigText(ctx, list, yFrac)
         if M.live then return true end
         local name,rent = string.match(list[1][1], "^(.-) is yours%. Rent: (.-) every game day%.$")
         if name then
-            list = {{name .. " es tuyo. Renta diaria: " .. rent, list[1][2], list[1][3]}}
+            list = {{name .. " / " .. T("Renta diaria") .. " " .. rent, list[1][2], list[1][3]}}
         end
     end
     -- Let the HUD show long alerts instead of clipping the confirmation.

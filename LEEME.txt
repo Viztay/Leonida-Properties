@@ -1,10 +1,10 @@
-﻿LEONIDA PROPERTIES 0.6.0   /   LAUNCHER R3   /   VIZTAY
+﻿LEONIDA PROPERTIES 0.7.0   /   LAUNCHER R4   /   VIZTAY
 PC · Modo historia · Requiere VISE con Luau activo
 
 INSTALACIÓN EN WINDOWS
 
 1. Cierra el juego, guarda una copia de tu partida y extrae el ZIP fuera del juego.
-2. Abre Instalar.cmd. Elige español, inglés, portugués, francés o italiano.
+2. Abre Instalar.cmd. Elige español, inglés, portugués, francés, italiano o polaco.
 3. Selecciona tu motor. Usa + Carpeta si necesitas añadir la raíz de VISE o su carpeta scripts.
 4. Comprueba la ruta. Pulsa «Comprobar» para revisar los archivos o «Instalar o actualizar el mod» para aplicar la versión del ZIP. «Deshacer» recupera el estado anterior.
 5. Entra en modo historia, espera 15 segundos y busca Propiedades en el móvil. Si no aparece, prueba F7 con el móvil abierto.
@@ -13,20 +13,25 @@ El launcher de Windows revisa las carpetas al abrirse y cada minuto. «Consultar
 
 Instala VISE con Luau para cada motor que uses. En Native, el launcher busca VISE tanto en Suspect\native como en Suspect\native\native. En Classic busca la carpeta que contiene suspect-classic.exe. Si tienes dudas, elige la ruta que muestra «luau directory watch active» en el último vise.log. Evita copiar las DLL de otro motor.
 
-Al cambiar el port, revisa el nuevo destino. 6/6 confirma los archivos. Entra en modo historia y vuelve a comprobar para ver si VISE cargó el mod. El launcher no actualiza el port ni garantiza que una versión futura mantenga las funciones necesarias.
+Al cambiar el port, revisa el nuevo destino. 8/8 confirma los archivos. Entra en modo historia y vuelve a comprobar para ver si VISE cargó el mod. El launcher no actualiza el port ni garantiza que una versión futura mantenga las funciones necesarias.
 
 Si la ventana no abre, ejecuta Instalar.cmd console desde la carpeta extraída. Para instalar a mano, copia el contenido de scripts del ZIP dentro de la carpeta scripts de VISE. El archivo principal debe quedar en scripts/rent_mod.luau. Conserva los archivos de otros mods y evita duplicados de Rent Mod.
 
-TU PRIMER NEGOCIO
+IDIOMAS Y PRIMER NEGOCIO
 
-En «En venta» marca un destino. Acércate a 25 m o menos y abre «Aquí».
-Pulsa la letra O en teclado, A en Xbox o Cruz en PlayStation para elegir efectivo o banco.
+En Propiedades pulsa L para cambiar entre español, inglés, portugués, francés, italiano y polaco. En Balance también funcionan O, A de Xbox o Cruz de PlayStation. El idioma del launcher se elige por separado.
+
+En «En venta» usa O para cambiar de filtro, F para guardar favoritos y Enter para marcar una ruta. Los precios varían con el día. Acércate a 25 m o menos y abre «Aquí».
+Pulsa la letra O en teclado, A en Xbox o Cruz en PlayStation para elegir banco, efectivo o hipoteca. La hipoteca cobra el 25 % de entrada en el banco. Al resto se añade una comisión del 10 %.
 Revisa el importe y pulsa dos veces Enter, X de Xbox o Cuadrado de PlayStation en menos de seis segundos.
-Las rentas diarias y las ventas se ingresan en el banco. En «Mías» verás cuánto has recuperado.
+
+En «Mías», abre la ficha y cambia con O entre vender, mejorar y pedir un préstamo o liquidar la deuda. Cada mejora suma un 20 % de la renta base. La venta descuenta la deuda de la mitad del precio de compra.
+Hasta la mitad de la renta bruta amortiza la deuda. El resto se ingresa en el banco. Consulta los últimos cinco cobros en «Balance».
 
 COMPATIBILIDAD
 
-La 0.6.0 mantiene la lógica de juego de la 0.5.2. En la 0.5.2, en Classic 3.1.0 y Native 3.2.0 con VISE 1.2.2 se comprobó la compra en el móvil con Banco y dos pulsaciones de Enter. En copias aisladas de una partida, el local de prueba costó 1 $. Solo bajó el saldo de BuckMe. La prueba de débito en efectivo con devolución se hizo por separado en la 0.5.1. Si aparece «Banco no disponible», puedes elegir efectivo. Las rentas y las ventas necesitan una cuenta operativa.
+Suspect 3.2.2 incluye Classic 3.2.1 y Native 3.2.2. Suspect 2.4.0 es de la rama anterior. Consulta las pruebas y limitaciones en README.md.
+La versión 0.7.0 lee partidas v2 y escribe en formato v3. Si vuelves a un mod anterior, restaura también la partida que guardaste antes de instalar. «Deshacer» solo recupera archivos del mod.
 
 F7 abre Propiedades con el móvil abierto. Mayús+F7 queda libre para Real Badges 2.6. Los mods que alteran dinero, guardado, teclas y teléfono pueden interferir. Comprueba el funcionamiento tras cambiar de port, motor o versión.
 

@@ -1,38 +1,53 @@
 # Leonida Properties
 
-**0.6.0 · Launcher en cinco idiomas · PC · Modo historia · Adaptación de Viztay**
+**0.7.0 · PC · Modo historia · Adaptación de Viztay**
 
-[**Descargar Leonida Properties 0.6.0**](https://github.com/Viztay/Leonida-Properties/releases/download/0.6.0/Leonida-Properties-0.6.0.zip) · [Instalar](#instalación) · [Controles](#controles) · [Compatibilidad](#compatibilidad) · [Solución de problemas](#solución-de-problemas)
+[**Descargar Leonida Properties 0.7.0 para Windows**](https://github.com/Viztay/Leonida-Properties/releases/download/0.7.0/Leonida-Properties-0.7.0.zip) · [Instalar](#instalación) · [Primera compra](#primera-compra) · [Controles](#controles) · [Compatibilidad](#compatibilidad)
 
-Elige entre **511 negocios**, marca la ruta desde el móvil y paga con **efectivo o banco**. En **Mías** puedes consultar las rentas, ver cuánto te falta para recuperar la inversión y vender por el 50 % del precio.
+Busca entre **511 negocios** desde el móvil, guarda tus favoritos y compra con efectivo, banco o hipoteca. Mejora cada local hasta tres veces y sigue los ingresos y las deudas en **Balance**.
 
-**¿Te gastarías 180.000 $ en una cafetería?** En Capri, Volcano Coffee Co. paga 7.200 $ por día de juego. A los 15 cobros habrás recuperado el 60 % del precio. Con 10 más, el café se habrá pagado solo.
+**¿Te interesa una cafetería de 180.000 $?** Si Volcano Coffee Co. está a ese precio, puedes pagar 45.000 $ de entrada. La deuda inicial será de 148.500 $ con la comisión incluida. De los 7.200 $ diarios, 3.600 $ irán al banco y 3.600 $ reducirán la deuda hasta la última cuota. Una vez liquidada, recibirás la renta completa.
 
-## Nuevo launcher de Windows
+## Seis idiomas en el juego y en el launcher
+
+**Español · English · Português · Français · Italiano · Polski**
+
+Abre **Propiedades** y pulsa **L** para cambiar de idioma. En la cuarta pestaña también puedes usar **O**, **A** en Xbox o **Cruz** en PlayStation. El cambio se aplica a la app, la vista compacta y los avisos del mod. VISE guarda el idioma y los favoritos en la instalación. El launcher tiene su propio selector. Los nombres de comercios y calles se conservan. Si el título del icono sigue en el idioma anterior, reinicia el juego.
+
+<details>
+<summary>Ver la misma hipoteca en los seis idiomas</summary>
+
+![Ficha de Volcano Coffee Co. en español, inglés, portugués, francés, italiano y polaco](Movil.png)
+
+Vista de prueba generada con las instrucciones de dibujo del mod y saldos de ejemplo. En cada idioma se muestra el mismo precio, la entrada del 25 % y la deuda con comisión.
+
+</details>
+
+## Launcher de Windows
 
 ![Vista previa del launcher con Classic y Native en carpetas de ejemplo](Launcher.png)
 
 *Vista previa con datos de ejemplo. Las versiones disponibles se consultan al abrir el launcher.*
 
-- **Cinco idiomas** para instalar, comprobar y deshacer los cambios. Elige español, inglés, portugués, francés o italiano. La app del móvil y la consola siguen en español.
+- **Instalador R4** con interfaz en los mismos seis idiomas que el mod. La consola de diagnóstico está en español.
 - **Detección de versiones** de Classic y Native por separado. El launcher recuerda las rutas personalizadas y busca versiones nuevas sin una lista fija de números admitidos.
-- **Comprobación de VISE y Luau** en el destino. Revisa los seis archivos y el registro de la última sesión para ver si el mod arrancó, registró el icono y leyó los saldos.
+- **Comprobación de VISE y Luau** en el destino. Revisa los ocho archivos y el registro de la última sesión para ver si el mod arrancó, registró el icono y leyó los saldos.
 - **Copia de seguridad y restauración** por instalación. Cada cambio en el juego requiere tu confirmación en el launcher. También puedes usarlo sin conexión.
 
 ## Instalación
 
-1. Cierra el juego, guarda una copia de tu partida y descarga **Leonida-Properties-0.6.0.zip** desde [Releases](https://github.com/Viztay/Leonida-Properties/releases/latest). Extrae todo el ZIP **fuera del juego**.
+1. Cierra el juego, guarda una copia de tu partida y descarga **Leonida-Properties-0.7.0.zip** desde [Releases](https://github.com/Viztay/Leonida-Properties/releases/latest). Extrae todo el ZIP **fuera del juego**.
 2. En Windows abre **Instalar.cmd**. Selecciona tu idioma y el motor que ejecutas. Si falta tu instalación, pulsa **+ Carpeta** y elige la raíz de VISE o su carpeta `scripts`.
 3. Comprueba la ruta bajo la lista. Usa **Comprobar** para revisar el destino sin instalar. Pulsa **Instalar o actualizar el mod** y confirma la ruta. Repite el proceso para cada instalación que tenga su propia carpeta de scripts.
 4. Entra en modo historia, espera unos **15 segundos** y abre **Propiedades** en el móvil. Si falta el icono, prueba **F7** con el móvil abierto. Vuelve a **Comprobar** para revisar el último `vise.log`.
 
-El launcher usa Windows PowerShell 5.1 y WPF. Si no se abre, ejecuta `Instalar.cmd console` en la carpeta extraída. La consola permite elegir una ruta con **+ Carpeta**, comprobar con **1**, instalar con **2** y deshacer con **3**.
+El launcher usa Windows PowerShell 5.1 y WPF. Si no se abre, ejecuta `Instalar.cmd console` en la carpeta extraída. La consola permite elegir una ruta con **M**, comprobar con **1**, instalar con **2** y deshacer con **3**.
 
-El instalador solo gestiona los seis archivos de la tabla de instalación manual. Antes de cambiarlos hace una copia en `.Leonida-Properties` junto a `scripts`. Para volver al estado anterior o retirar una instalación nueva, usa **Deshacer**. Si has editado algún archivo, la restauración se detendrá para conservar tus cambios. Las partidas y los datos de `scripts/.data` quedan fuera de la copia.
+El instalador solo gestiona los ocho archivos de la tabla de instalación manual. Antes de cambiarlos hace una copia en `.Leonida-Properties` junto a `scripts`. Para volver al estado anterior o retirar una instalación nueva, usa **Deshacer**. Si has editado algún archivo, la restauración se detendrá para conservar tus cambios. Las partidas y los datos de `scripts/.data` quedan fuera de la copia.
 
 ### Cuando cambia el port
 
-El launcher revisa las carpetas al abrirse, cada minuto mientras está abierto y al pulsar **Buscar de nuevo**. Busca en las ubicaciones conocidas de Windows, en carpetas `versions` y `builds` de aplicaciones y en las rutas que añadas. Para un port portátil, añade la carpeta de la versión o una carpeta que contenga varias versiones. Si seleccionas el contenedor, elige después la fila del motor que tiene VISE.
+El launcher revisa las carpetas al abrirse, cada minuto mientras está abierto y al pulsar **Buscar de nuevo**. Busca en las ubicaciones conocidas de Windows, en `SUSPECT_HOME` y `VICTORY_SUSPECT_HOME`, en carpetas `versions` y `builds` de aplicaciones y en las rutas que añadas. Para un port portátil, añade la carpeta de la versión o una carpeta que contenga varias versiones. Si seleccionas el contenedor, elige después la fila del motor que tiene VISE.
 
 Con **Consultar GitHub** activado, consulta al inicio, cada 30 minutos y al buscar de nuevo las publicaciones estables de [Suspect](https://github.com/DKSus17/Suspect/releases/latest), [VISE](https://github.com/letilav0/VISE/releases/latest) y [Leonida Properties](https://github.com/Viztay/Leonida-Properties/releases/latest). Compara los archivos publicados de Classic y Native por separado con el motor seleccionado. Para otros ports, selecciona su fila, escribe el repositorio público en formato `autor/repositorio` y pulsa **Guardar**. Para dejar de seguirlo, vacía el campo y guarda.
 
@@ -40,16 +55,16 @@ En otros ports se leen `build-info.json` o el nombre de la carpeta de versión y
 
 **¿Tengo que descargar otro ZIP cada vez que cambia el port?** Si el nuevo motor conserva las funciones necesarias de VISE y Luau, puedes reutilizar este ZIP. Actualiza el port con su gestor, comprueba VISE, selecciona la nueva ruta y pulsa **Comprobar**. Si faltan archivos, instala el mod allí. El launcher no descarga ejecutables ni modifica el port en segundo plano. Si cambian las funciones de VISE, el móvil, el dinero o el guardado, puede hacer falta adaptar el mod.
 
-**6/6** acredita que los archivos coinciden. El registro muestra la fecha de la última sesión y puede ser anterior a la actualización. Abre el modo historia y vuelve a comprobar. Un saldo leído al arrancar no demuestra que se haya realizado una compra.
+**8/8** acredita que los archivos coinciden. El registro muestra la fecha de la última sesión y puede ser anterior a la actualización. Abre el modo historia y vuelve a comprobar. Un saldo leído al arrancar no demuestra que se haya realizado una compra.
 
 ### Suspect Classic y Native
 
-El número del launcher de Suspect puede diferir del de sus motores. Por ejemplo, [Suspect 3.2.0](https://github.com/DKSus17/Suspect/releases/tag/v3.2.0) incluía Classic 3.1.0 y Native 3.2.0. Abre una vez el motor que quieras usar, ciérralo e instala [VISE con Luau](https://github.com/letilav0/VISE/releases/latest) para ese motor.
+[Suspect 3.2.2](https://github.com/DKSus17/Suspect/releases/tag/v3.2.2) distribuye **Classic 3.2.1** y **Native 3.2.2**. La versión **2.4.0** pertenece a la rama anterior de Suspect. El launcher distingue `victory-suspect.exe` de `suspect-classic.exe`. Abre el motor que quieras usar una vez, ciérralo e instala [VISE con Luau](https://github.com/letilav0/VISE/releases/latest) para ese motor.
 
 | Motor | Dónde buscar `scripts` en la instalación predeterminada de Windows |
 | --- | --- |
-| Classic 3.1.0 | `%LOCALAPPDATA%\Suspect\versions\v3.1.0\scripts` |
-| Native 3.2.0 | `%LOCALAPPDATA%\Suspect\native\scripts` o `%LOCALAPPDATA%\Suspect\native\native\scripts` |
+| Classic 3.2.1 | `%LOCALAPPDATA%\Suspect\versions\v3.2.1\scripts` |
+| Native 3.2.2 | `%LOCALAPPDATA%\Suspect\native\scripts` o `%LOCALAPPDATA%\Suspect\native\native\scripts` |
 
 **El launcher detecta las dos ubicaciones de Native.** Si tienes dos copias de VISE, busca la línea `luau directory watch active` del último `vise.log`. Selecciona esa carpeta con **+ Carpeta** para instalar o deshacer allí. Evita duplicar el mod. Los archivos Luau de Leonida Properties van en la carpeta de scripts que usa VISE. El directorio compartido `Suspect\mods` del launcher sirve para otros formatos.
 
@@ -65,10 +80,10 @@ Copia el **contenido** de `scripts` del ZIP en el directorio de scripts que usa 
 | Carpeta de destino | Archivos |
 | --- | --- |
 | `scripts/` | `rent_mod.luau` |
-| `scripts/lib/` | `rent_phone.luau`, `rent_streets.luau`, `rent_gangs.luau` |
+| `scripts/lib/` | `rent_phone.luau`, `rent_streets.luau`, `rent_gangs.luau`, `rent_locale.luau`, `rent_portfolio.luau` |
 | `scripts/rent/` | `icon.png`, `lp03_font.png` |
 
-En el repositorio, los seis archivos están en la raíz y el instalador también reconoce esa distribución. Para actualizar, sustituye el conjunto completo. Para retirar una instalación manual, elimina solo esos seis archivos y recupera las copias anteriores que correspondan.
+En el repositorio, los ocho archivos están en la raíz y el instalador también reconoce esa distribución. Para actualizar, sustituye el conjunto completo. Para retirar una instalación manual, elimina solo esos ocho archivos y recupera las copias anteriores que correspondan.
 
 En PowerShell puedes comprobar una ubicación sin escribir archivos.
 
@@ -82,21 +97,25 @@ Para aplicar o deshacer, cambia `Check` por `Install` o `Restore`. En Linux con 
 
 </details>
 
-## Tu cartera de negocios
-
-La ficha de compra muestra el saldo que tendrías después de pagar con cada cuenta. Cambiar de cuenta cancela la confirmación. En **Mías** puedes consultar el porcentaje recuperado, los cobros pendientes y los beneficios por rentas de cada negocio.
-
-![Simulación del pago en efectivo de Volcano Coffee Co. y de su ficha tras 15 cobros](menu-0.5.0.svg)
-
-*Simulación con datos de ejemplo. En la versión actual se usa la letra O para alternar entre cuentas.*
-
 ## Primera compra
 
-1. En **En venta**, elige una de las 40 ofertas más cercanas y marca el destino. También puedes abrir la ficha de una oferta en **Mías** si todavía no has comprado nada.
-2. Acércate a **25 m o menos** y entra en **Aquí**. Si hay varios negocios, selecciona el correcto.
-3. El banco aparece seleccionado al iniciar el mod. Pulsa la letra **O** en teclado, **A** en Xbox o **Cruz** en PlayStation para alternar entre banco y efectivo. Comprueba el saldo restante.
-4. Pulsa **Enter**, **X de Xbox** o **Cuadrado de PlayStation** y vuelve a pulsar antes de **6 segundos**. La compra se valida con el saldo actual.
-5. Cada cambio de día, los negocios activos ingresan su renta en el **banco**, incluso si pagaste en efectivo. Las ventas también se abonan en el banco.
+1. En **En venta**, pulsa **O** para alternar entre cercanía, rentabilidad diaria, favoritos y **A mi alcance**. El último filtro exige que una sola cuenta cubra el precio completo. Se muestran hasta 40 resultados, salvo en favoritos. Pulsa **F** para guardar o quitar una oferta y **Enter** para marcar la ruta.
+2. Acércate a **25 m o menos**, abre **Aquí** y elige el local. Las ofertas del catálogo pueden variar hasta un 10 % según el día del juego. Al comprar se fija el precio de adquisición.
+3. Pulsa **O** para elegir **Banco**, **Efectivo** o **Hipoteca**. La hipoteca se cobra en el banco. Pagas el 25 % de entrada y se añade una comisión única del 10 % sobre el importe financiado. Tanto la entrada como la comisión se redondean hacia arriba.
+4. Revisa el importe y pulsa **Enter dos veces en menos de seis segundos**. Cambiar de idioma o de método cancela la confirmación. Al cambiar el día del juego, el importe neto de las rentas se ingresa en el banco.
+
+## Tu cartera de negocios
+
+En **Mías**, abre una ficha y pulsa **O** para elegir la operación. La primera es **Vender**. Comprueba el nombre y el importe antes de confirmar dos veces.
+
+| Operación | Efecto |
+| --- | --- |
+| Mejorar | Cada nivel añade un 20 % de la renta base. Los niveles 1, 2 y 3 cuestan respectivamente el 15 %, 20 % y 25 % del precio de compra. |
+| Pedir préstamo | Con el local libre de deuda recibes el 25 % del precio de compra. Se añade una comisión única del 10 % del préstamo. |
+| Liquidar deuda | Paga el saldo pendiente desde el banco. Si prefieres esperar, hasta la mitad de cada renta bruta amortiza la deuda automáticamente. |
+| Vender | Recibes en el banco la mitad del precio de adquisición menos la deuda. Si la deuda supera ese importe, la venta se bloquea. Las mejoras no elevan el precio de venta. |
+
+En **Balance** verás la deuda total, la renta neta diaria prevista y los últimos cinco cobros diarios, con el bruto y el neto. La recuperación de la inversión compara las rentas brutas acumuladas con el coste de compra, las comisiones y las mejoras. Los negocios ocupados dejan de generar renta y su gestión se pausa.
 
 ## Controles
 
@@ -105,9 +124,12 @@ La ficha de compra muestra el saldo que tendrías después de pagar con cada cue
 | Cambiar pestaña | ← / → | Cruceta izquierda / derecha | Cruceta izquierda / derecha |
 | Elegir negocio | ↑ / ↓ | Cruceta arriba / abajo | Cruceta arriba / abajo |
 | Abrir ficha en Mías | Enter | A o X | Cruz o Cuadrado |
-| Marcar una oferta | X o Enter | A o X | Cruz o Cuadrado |
-| Cambiar pago en Aquí, junto al negocio | **O** | **A** | **Cruz** |
-| Comprar en Aquí o vender desde Mías | Enter ×2 | X ×2 | Cuadrado ×2 |
+| Marcar ruta en En venta | X o Enter | A o X | Cruz o Cuadrado |
+| Añadir o quitar favorito en En venta | F | Y | Triángulo |
+| Cambiar filtro en En venta | O | — | — |
+| Cambiar pago en Aquí u operación en la ficha de Mías | O | A | Cruz |
+| Confirmar compra u operación | Enter ×2 | X ×2 | Cuadrado ×2 |
+| Cambiar idioma | L o bien O en Balance | A en Balance | Cruz en Balance |
 | Volver o salir | Retroceso | B | Círculo |
 
 **X del teclado** solo marca destinos. Con el móvil abierto, **F7** abre la app o alterna la vista compacta si hay HUD. Si el port carece de la API del móvil, **F7** abre y cierra directamente la vista compacta.
@@ -116,37 +138,39 @@ La ficha de compra muestra el saldo que tendrías después de pagar con cada cue
 
 El mod utiliza [VISE con Luau](https://github.com/letilav0/VISE). El ZIP incluye el mod, el instalador y la documentación. El juego y VISE se instalan por separado. El nombre del port por sí solo no garantiza que funcionen el móvil, los pagos o el guardado.
 
-La 0.6.0 incorpora el launcher y conserva la lógica de juego de la 0.5.2. Las comprobaciones en partida de la tabla corresponden a esa versión. Con el launcher 0.6.0 se verificaron la detección de versiones, los cinco idiomas y el proceso de instalación y restauración en carpetas de prueba.
-
 | Entorno | Qué se ha comprobado |
 | --- | --- |
-| Suspect 2.0.1, 2.1.0, 2.2.1 y 2.3.0 con VISE 0.9.5 | Detección local de los archivos de VISE y Luau en Windows. |
-| Suspect Classic 3.1.0 con VISE 1.2.2 | Se cargaron los 511 negocios y se leyó la partida. Se comprobó la lista en el móvil con F7, el cambio de cuenta con **O** y la compra con banco desde **Aquí**. |
-| Suspect Native 3.2.0 con VISE 1.2.2 | Se cargaron los 511 negocios y se leyó la partida. Se comprobó la lista en el móvil con F7, el cambio de cuenta con **O** y la compra con banco desde **Aquí**. |
-| Suspect Classic 3.2.1 y Native 3.2.2 | Identificación de ambas versiones a partir de los archivos publicados. Pendiente de prueba en partida. |
-| VIctory Bogdy, VODKA y Tequila | Búsqueda en carpetas de versiones o configuración del launcher. Requieren una instalación válida de VISE. |
+| Classic 3.2.1 y Native 3.2.2 con [VISE 1.2.5](https://github.com/letilav0/VISE/releases/tag/v1.2.5) | Recuperación de la propiedad v3 tras reiniciar. Una rutina de prueba confirmó el dibujo de la ficha en los seis idiomas en ambos motores. En Native se revisó en pantalla en inglés y polaco. En Classic se comprobó por registro durante una llamada del juego. |
+| Classic 3.2.1 y Native 3.2.2 con VISE 1.2.2 | Instalación en Windows, lectura de partida v2, carga de 511 negocios, registro del icono y compra bancaria de prueba en ambos motores. |
+| Classic 3.1.0 y Native 3.2.0 con VISE 1.2.2 | Prueba anterior con la 0.5.2 en modo historia. Se abrió la lista con F7, se cambió de cuenta y se compró un local temporal de 1 $ con BuckMe. Solo bajó el saldo bancario. |
+| Suspect 2.x | Detección del ejecutable antiguo y prueba de carpeta 2.4.0. No se ha verificado el juego en 2.4.0. |
+| VIctory Bogdy, VODKA y Tequila | Búsqueda en carpetas de versiones o configuración del launcher. Requieren VISE con Luau. |
 | Otros ports y carpetas portátiles | Selección manual de la raíz de VISE o de `scripts`. También se comprueba `VISE-Hook` cuando contiene el entorno reconocido. |
 
-**Cómo se comprobó el pago en partida.** En cada motor se usó una copia aislada de una partida con BuckMe activo. Para poder comprar junto al personaje se sustituyó una entrada del catálogo por un local temporal de 1 $. Se mantuvieron el código de compra y la interfaz de la 0.5.2. En **Aquí**, se usó la letra **O** para pasar a **Efectivo** y volver a **Banco**. Tras dos pulsaciones de **Enter**, el banco descontó 1 $, el efectivo quedó intacto y el móvil mostró **Ya es tuya**. El registro de VISE confirmó la compra. El ZIP conserva los precios y las ubicaciones originales.
+**Prueba bancaria de la 0.7.0 con VISE 1.2.2.** En copias aisladas de ambos motores se sustituyó una entrada por un negocio temporal de 1 $ junto al personaje. Una rutina local llamó a la función de compra por banco. Se verificaron el cargo único en BuckMe, el efectivo sin cambios y la escritura de la propiedad en v3. El ZIP conserva los negocios originales y excluye la rutina de prueba. En Native se abrió la app desde su icono. En Classic se usó VISE con Luau sin el complemento opcional de teclado y ratón de VISE.
 
-**Alcance de las pruebas.** El débito en efectivo y su devolución se comprobaron por separado en la 0.5.1 con la misma función de compra y un local temporal. En una partida sin BuckMe, el banco apareció como no disponible. Las **23 pruebas simuladas** incluyen pagos rechazados, rentas y ventas. Queda por verificar el mando físico, el cobro de rentas, las ventas y la persistencia tras reiniciar en ambos motores. Una actualización del port o de VISE puede cambiar estos resultados.
+**Pruebas automatizadas.** Los 43 escenarios ejecutan el código Luau con funciones simuladas de VISE. Recorren el catálogo de 511 negocios y prueban compras por banco, cambios de idioma, mejoras y cinco cobros en cada idioma. También cubren la última cuota de una hipoteca, el cambio de mes, préstamos, pagos rechazados y carga de datos anteriores. La doble confirmación de la 0.7.0 se probó en simulación. Quedan por validar el mando físico, la financiación y los cobros en partida real. Una actualización del motor o de VISE puede cambiar los resultados.
 
 **Real Badges 2.6.** El script opcional de nombres `VCRB_English.luau` se cargó junto con Propiedades 0.5.1 en Classic y Native. En ambos registró 477 de 477 nombres enviados al juego. Queda por comprobar cómo se ven los emblemas. Usa **Mayús+F7** para Real Badges y **F7** para Propiedades. El instalador conserva los archivos de Real Badges.
+
+**Actualizar desde la versión anterior.** Se comprobó la actualización del ZIP anterior de seis archivos al de ocho y la restauración de los seis originales en un destino de prueba. Se mantuvieron intactos los archivos de otros mods y los datos de prueba de `scripts/.data`.
 
 **Otros mods.** Evita ejecutar otra copia de Rent Mod o Leonida Properties. Comparten archivos y la misma entrada de guardado. El instalador detecta posibles duplicados en `scripts`. Prueba por separado los mods que cambien las cuentas, el móvil, el mapa o las teclas. La detección de archivos no garantiza la compatibilidad con todas las combinaciones.
 
 **Pagos.** Cuando están disponibles las cuatro funciones de BuckMe, se usan sus transacciones bancarias. En versiones anteriores se utiliza el saldo bancario disponible mediante `_ADD_CASH`. El efectivo utiliza la cartera del personaje. Si el port no puede leer una cuenta, esa opción queda inactiva. Según la [guía de VISE](https://github.com/letilav0/VISE/blob/main/docs/luau-cookbook.md#money), en la compilación 1.0.2.1 la escritura bancaria antigua puede afectar a los cajeros hasta volver a cargar la partida.
 
-**Partidas.** Se conserva el formato de guardado de Rent Mod. Los 511 negocios son el catálogo. La capacidad de cada partida depende de la longitud de los datos. El mod comprueba antes de comprar si la propiedad y un cobro más cabrían en los [4096 bytes de la entrada de guardado](https://github.com/letilav0/VISE/blob/main/docs/luau-cookbook.md#data-in-the-players-saves). Si falta la API de partida, usa la copia local de VISE, compartida entre partidas de esa instalación. Si aparece un aviso de espacio, guarda una copia y revisa la carga antes de seguir comprando.
+**Antes de actualizar, haz una copia de la partida.** La 0.7.0 lee el formato v2 de Rent Mod y guarda en v3 para conservar precios, mejoras y deudas. Las propiedades antiguas mantienen su precio base. Si vuelves a una versión anterior, recupera también tu partida anterior. **Deshacer** solo restaura archivos del mod.
+
+Los 511 negocios son el catálogo. La capacidad de cada partida depende del límite de [4096 bytes de la entrada de guardado](https://github.com/letilav0/VISE/blob/main/docs/luau-cookbook.md#data-in-the-players-saves). Si falta espacio se reduce primero el historial de cobros. El mod puede bloquear una compra para evitar la pérdida de datos. Sin la API de partida se usa una copia local de VISE compartida entre partidas de esa instalación.
 
 **Bandas.** Las ocupaciones requieren `scripts/lib/npc_director.luau` de una distribución compatible de VISE. Un negocio ocupado sigue siendo tuyo, pero no genera renta. Si hay una ocupación guardada y falta el módulo, las compras, ventas y rentas se pausan hasta recuperarlo.
 
 ## Solución de problemas
 
-- **No aparece la aplicación.** Comprueba la ruta con **Comprobar** y busca `Leonida Properties 0.6.0 loaded` y `LP050 banco=` en `vise.log`. Si se carga otra versión, revisa qué carpeta está activa. Cuando la pantalla del móvil falla y hay HUD, el mod intenta mostrar la vista compacta a los tres segundos.
+- **No aparece la aplicación.** Si abriste el móvil antes de que terminara de cargar el mod, ciérralo y vuelve a abrirlo para actualizar los iconos. Comprueba la ruta con **Comprobar** y busca `Leonida Properties 0.7.0 loaded` y `LP050 banco=` en `vise.log`. Si se carga otra versión, revisa qué carpeta está activa. Cuando la pantalla del móvil falla y hay HUD, el mod intenta mostrar la vista compacta a los tres segundos.
 - **El pago no está disponible.** Comprueba que estás dentro del radio y que la partida ha terminado de cargar. Si ves un aviso de pago parcial, revisa el saldo y el registro antes de volver a cargar una partida. El mod bloquea más operaciones tras detectar un importe parcial.
 - **El GPS no dibuja ruta.** «Destino marcado» indica que el punto coincide con el negocio con un margen de 5 m. Si aparece «Pin creado», guarda el móvil en los 12 segundos siguientes para que lo intente de nuevo. El juego decide si dibuja la ruta.
-- **Informar de un fallo.** Indica el port, la versión de VISE, el negocio, la tecla o botón y las líneas relevantes de `vise.log` que contengan `LP050`. Oculta nombres de usuario y rutas personales.
+- **Informar de un fallo.** Indica el port, la versión de VISE, el negocio, la tecla o botón y las líneas relevantes de `vise.log` que contengan `LP050` o `LP070`. Oculta nombres de usuario y rutas personales.
 
 <details>
 <summary>Reproducir las pruebas desde el repositorio</summary>

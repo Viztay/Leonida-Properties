@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as work:
     pkg = work / "ZIP extraído"
     with ZipFile(zip_path) as z:
         z.extractall(pkg)
-    env = dict(os.environ, LOCALAPPDATA=str(work), APPDATA=str(work))
+    env = dict(os.environ, LOCALAPPDATA=str(work), APPDATA=str(work), SUSPECT_HOME="", VICTORY_SUSPECT_HOME="")
     port = work / "Suspect/versions/v2.3.0"
     scripts = port / "scripts"
     runner(port)
@@ -66,11 +66,21 @@ with tempfile.TemporaryDirectory() as work:
     invoke("Restore", port, False)
     print("OK discovery, dry run, menu, update, re-install, drift, restore, user files")
 
+    old_home = work / "custom" / "Suspect"
+    legacy = old_home / "versions" / "v2.4.0"
+    write(legacy / "victory-suspect.exe")
+    env["SUSPECT_HOME"] = str(old_home)
+    listing = invoke("List")
+    assert str(legacy) in listing and "Suspect 2.x 2.4.0" in listing
+    assert not (legacy / "scripts").exists()
+    env["SUSPECT_HOME"] = ""
+    print("OK legacy Suspect v2.4.0 in custom home")
+
     for name in ("portable [1]", "hook/VISE-Hook", "linux"):
         target = work / name
         runner(target, name == "linux")
         invoke("Install", target.parent if "hook" in name else target)
-        assert len(snapshot(target / "scripts")) == 6
+        assert len(snapshot(target / "scripts")) == len(PAYLOAD)
         invoke("Restore", target / "scripts")
         assert not snapshot(target / "scripts")
     print("OK portable, hook directory, Linux file layout, clean removal")
@@ -99,8 +109,8 @@ with tempfile.TemporaryDirectory() as work:
     assert invoke("Menu", stdin=b"R\r\n0\r\n").count("Classic 3.10.0") == 2
     assert not (newest / "scripts").exists()
     invoke("Install", classic)
-    assert len(snapshot(classic / "scripts")) == 6
-    evidence = (b"[INFO] Rent: LP04 Leonida Properties 0.6.0 loaded: 511 properties\n"
+    assert len(snapshot(classic / "scripts")) == len(PAYLOAD)
+    evidence = (b"[INFO] Rent: LP04 Leonida Properties 0.7.0 loaded: 511 properties\n"
                 b"[INFO] Rent: LP050 banco=BuckMe saldo=true efectivo=false\n"
                 b"[INFO] Rent: LP04 icono registrado id=17\n")
     write(classic / "vise.log", evidence)
@@ -115,7 +125,7 @@ with tempfile.TemporaryDirectory() as work:
     assert "Real Badges detectado" in invoke("Check", classic)
     write(classic / "scripts/otro.luau", b"-- Leonida Properties 0.4.0")
     assert "Posible copia" in invoke("Install", classic, False)
-    assert "LP 0.6.0" in invoke("List")
+    assert "LP 0.7.0" in invoke("List")
     (classic / "scripts/otro.luau").unlink()
     write(classic / "vise.log", evidence + b"[INFO] vise_core bootstrap started\n")
     assert "Banco (BuckMe) OK" not in invoke("Check", classic)
@@ -130,18 +140,18 @@ with tempfile.TemporaryDirectory() as work:
     runner(inner)
     assert str(inner) in invoke("List")
     invoke("Install", outer / "suspect-native.exe")
-    assert len(snapshot(inner / "scripts")) == 6 and not (outer / "scripts").exists()
+    assert len(snapshot(inner / "scripts")) == len(PAYLOAD) and not (outer / "scripts").exists()
     invoke("Restore", outer)
     runner(outer)
     write(outer / "xinput1_4.dll")
     invoke("Install", outer)
-    assert len(snapshot(outer / "scripts")) == 6 and not snapshot(inner / "scripts")
+    assert len(snapshot(outer / "scripts")) == len(PAYLOAD) and not snapshot(inner / "scripts")
     write(inner / "xinput1_4.dll")
     assert str(inner) in invoke("List")
     invoke("Install", outer)
-    assert len(snapshot(inner / "scripts")) == 6
+    assert len(snapshot(inner / "scripts")) == len(PAYLOAD)
     invoke("Restore", outer / "scripts")
-    assert not snapshot(outer / "scripts") and len(snapshot(inner / "scripts")) == 6
+    assert not snapshot(outer / "scripts") and len(snapshot(inner / "scripts")) == len(PAYLOAD)
     invoke("Restore", inner)
     print("OK Classic 3.1, Native 3.2, nested VISE, loader priority, explicit restore")
     # Read-only file late in the copy must roll earlier changes back.

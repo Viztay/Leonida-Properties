@@ -1,4 +1,4 @@
-﻿LEONIDA PROPERTIES 0.6.0
+﻿LEONIDA PROPERTIES 0.7.0
 Procedencia de los componentes
 
 Adaptación, integración con VIctory Suspect, interfaz y localización de Leonida Properties por Viztay.
