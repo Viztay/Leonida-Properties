@@ -30,6 +30,11 @@ print("OK", len(keys), "labels in six languages")
 
 stub = r'''
 local tick, hud, key, button, visible
+local controller=true
+local padLT=true
+local extraButtons={}
+local suppressHud=false
+local family="xbox"
 local sprites, peak = 0, 0
 local saved, gen, day, writes, spend, credit = nil, 1, 1, 0, 0, 0
 local x, y = -6959.8, 467.8
@@ -38,7 +43,7 @@ local mode = ...
 local catalog = string.match(mode, "^catalog_(%l%l)$")
 local locale = catalog or string.match(mode, "^bank_(%l%l)$")
 if catalog then bank,cash=987654321,987654321 end
-local modern = locale or mode == "buck" or mode == "reject" or mode == "locked"
+local modern = string.match(mode,"^all_stores") or locale or mode == "buck" or mode == "reject" or mode == "locked" or mode == "buck_unknown"
 local function noop() return nil end
 local function native(name, sig, a, b)
     if name == "GRAPHICS::_DRAW_SCRIPT_SPRITE_WITH_UV" then sprites+=1 end
@@ -54,6 +59,7 @@ local function native(name, sig, a, b)
     if name == "VISE::_BANK_DEBIT" then
         spend += 1
         if mode == "reject" then return 0 end
+        if mode == "buck_unknown" then bank -= a return nil end
         bank -= a
         return a
     end
@@ -70,6 +76,7 @@ local function native(name, sig, a, b)
         if mode == "nobank" then return -1 end
         assert(a == 0x545AA73A and not modern)
         if b < 0 then spend += 1 elseif b > 0 then credit += 1 end
+        if mode == "unknown" and b < 0 then bank += b return nil end
         if mode == "partial" and b < 0 then b = -1 end
         bank += b
         return bank
@@ -79,7 +86,10 @@ local vise = {
     log=function(s)
         if string.find(s,"error:") or string.find(s, "drawing the page failed") then print(s) end
     end,
-    input={just_pressed=function(k) return k == key end, pad_just_pressed=function(k) return k == button end},
+    input={just_pressed=function(k) return k == key end,
+        pad_connected=function() return controller end,
+        pad_type=function() return family end,
+        pad_is_down=function(k) return k==button or (k=="LT" and padLT) or extraButtons[k]==true end},
     native={call=native,resolve=function() return modern end,handle_valid=function() return true end},
     on_tick=function(fn) tick=fn end, joaat=function() return 1 end,
     storage={get=noop,set=noop},
@@ -91,7 +101,7 @@ local vise = {
     },
     ui={draw_text=noop,draw_rect=noop,on_hud=function(fn) hud=fn end},
 }
-if mode == "hud" then vise.gameui.phone=nil end
+if mode == "hud" or mode == "hud_cancel" or mode=="first_hud" then vise.gameui.phone=nil end
 if mode == "missing" then vise.gameui.phone=nil vise.gameui.save_get=nil end
 if mode == "gang" then saved="v=2;own=10002;day=1;got=;gang=10002:3:3" end
 if mode == "unread" then vise.gameui.save_get=function() return gen,nil,"not_read" end end
@@ -116,11 +126,14 @@ end
 '''
 cases = r'''
 assert(tick and hud and #props==511)
+-- Historical simulation action names map to the actual controller-only layer.
+-- Real keyboard rejection is covered separately by tests/controller.test.luau.
+local aliases={F7="DPAD_UP",RIGHT="DPAD_RIGHT",LEFT="DPAD_LEFT",UP="DPAD_UP",DOWN="DPAD_DOWN",O="A",L="RS",F="Y",RETURN="X",BACKSPACE="B",CROSS="A",SQUARE="X"}
 local function frame(k,pad,delta)
     sprites=0
-    key, button = k,pad
+    key, button = k, (pad and (aliases[pad] or pad) or aliases[k])
     tick(delta or 0.06)
-    hud()
+    if not suppressHud then hud() end
     peak=math.max(peak,sprites)
     assert(sprites <= 360 and not app.overLimit, "sprite count "..sprites.." on page "..app.page)
     assert(not S.inErr and not S.drawErr and not S.ctlErr and not S.phoneErr and not S.hudFailure)
@@ -136,18 +149,91 @@ visible = true
 frame(nil,nil,16)
 if mode=="badges" then
     for _, modifier in ipairs({"SHIFT","CTRL"}) do
-        input.is_down=function(k) return k==modifier end
-        press("F7")
+        key=modifier
+        frame("KEYBOARD_F7")
         assert(not phone.open)
     end
-    input.is_down=noPress
 end
 press("F7")
 if mode=="surface" then frame(nil,nil,3.2) assert(phone.render=="HUD") end
 assert(phone.open and (phone.render=="HUD" or app.live), phone.render)
 press("RIGHT")
 assert(app.page==2)
-if catalog then
+if string.match(mode,"^all_stores") then
+    local targetMethod=string.match(mode,"^all_stores_(%l+)$") or "bank"
+    day=16
+    for i,shop in ipairs(props) do
+        -- Each location starts with a new simulated story save.
+        saved=nil gen+=1 bank=5000000 cash=5000000
+        x,y=shop.x,shop.y
+        frame(nil,nil,1.1)
+        assert(not own[shop.id] and not app.ask)
+        local before=spend
+        for i=1,2 do if app.method~=targetMethod then press(nil,"A") end end
+        assert(app.method==targetMethod)
+        -- Shared coordinates can put another business at index 1.
+        local seen=false
+        for index=1,20 do
+            press(nil,"X")
+            assert(app.ask and spend==before,"no checkout at "..shop.id)
+            if app.ask.id==shop.id then seen=true break end
+            press(nil,"DPAD_DOWN")
+        end
+        assert(seen,"cannot select "..shop.id)
+        local price=app.ask.price
+        local method=app.method
+        local cost=P.purchase(price,method=="mortgage")
+        press(nil,"X")
+        assert(own[shop.id] and spend==before+1 and ctx.ownCount()==1,"purchase "..shop.id)
+        assert(bank==5000000-(method=="cash" and 0 or cost))
+        assert(cash==5000000-(method=="cash" and cost or 0))
+        assert(not story.dirty and string.find(saved,"own="..shop.id..";",1,true))
+        gen+=1 frame()
+        assert(own[shop.id] and spend==before+1)
+    end
+    assert(spend==511)
+elseif mode=="first_shop" or mode=="first_hud" then
+    press("LEFT") -- first-time buyer, nearest business in Mías
+    press(nil,"X")
+    assert(app.page==2 and not app.ask and spend==0,"nearby shop must show payment options without arming a charge")
+    press(nil,"X") assert(app.ask and spend==0)
+    press(nil,"X") assert(own[10001] and spend==1 and bank==120000)
+    gen+=1 frame() assert(own[10001] and spend==1)
+elseif mode=="moving_checkout" then
+    -- At Capri's two adjacent stores a step must not switch the purchase.
+    x,y=-6860.2,543.3 frame(nil,nil,1.1)
+    press(nil,"X") assert(app.ask and app.ask.id==10007 and spend==0)
+    x,y=-6849.0,542.2 frame(nil,nil,0.65)
+    assert(app.ask and app.ask.id==10007,"checkout lost the chosen shop after a nearby shop became closer")
+    press(nil,"X")
+    assert(own[10007] and not own[10008] and spend==1 and bank==30000)
+elseif mode=="outside_radius" then
+    press(nil,"X") assert(app.ask and spend==0)
+    x=-6959.8+25.1 frame(nil,nil,0.7)
+    press(nil,"X") assert(not app.ask and spend==0 and not own[10001])
+    x=-6959.8+25 frame(nil,nil,0.7)
+    press(nil,"X") assert(app.ask and spend==0)
+    press(nil,"X") assert(own[10001] and spend==1)
+elseif mode=="mortgage_filter" then
+    bank,cash=45000,0 frame(nil,nil,1.1)
+    press("RIGHT") press("O") press("O") press("O")
+    assert(app.sort==4)
+    press(nil,"X")
+    assert(app.page==2 and not app.ask and spend==0,"affordable mortgage hidden by filter")
+    press("O") press("O") assert(app.method=="mortgage")
+    press(nil,"X") press(nil,"X")
+    assert(own[10001] and spend==1 and bank==0 and P.entries[10001].debt==148500)
+elseif mode=="release_notice" then
+    press(nil,"X") assert(app.ask)
+    padLT=false frame()
+    assert(not app.ask and S.msg and string.find(S.msg,"LT",1,true),"silent cancelled checkout")
+    padLT=true frame() press(nil,"X") assert(app.ask and spend==0)
+    press(nil,"X") assert(own[10001] and spend==1)
+elseif mode=="short_notice" then
+    bank,cash=0,0 frame(nil,nil,1.1)
+    press(nil,"X")
+    assert(not app.ask and spend==0 and S.msg and string.find(S.msg,"Te faltan",1,true),"silent insufficient funds")
+elseif catalog then
     -- Scroll each filter with large balances, then visit all shop locations.
     assert(I.code()==catalog)
     press("RIGHT")
@@ -243,6 +329,7 @@ elseif mode=="filters" then
     press("RIGHT") press("F") assert(memory.lp_favorites=="10001")
     press("O") assert(app.sort==2)
     press("O") assert(app.sort==3)
+    x=1000 y=1000 frame(nil,nil,1.1)
     press("RETURN") assert(nav.current and nav.current.p.id==10001)
     press("F") assert(memory.lp_favorites=="")
     press("O") assert(app.sort==4 and spend==0)
@@ -323,12 +410,16 @@ elseif mode=="full" then
     press("RETURN") press("RETURN")
     assert(spend==0 and not own[10001])
 elseif mode=="offer" then
+    x=1000 y=1000 frame(nil,nil,1.1)
     press("RIGHT") press("RETURN") press("RETURN")
     assert(nav.current and not app.ask and spend==0)
-    press("LEFT") press("RETURN") press(nil,"A")
+    x=-6959.8 y=467.8 frame(nil,nil,1.1)
+    press("LEFT") press(nil,"A")
     assert(not app.ask and app.method=="cash" and spend==0)
-    press("RETURN") press("F7")
-    assert(not app.ask and phone.render=="HUD" and spend==0)
+    press("RETURN") press("BACKSPACE")
+    assert(not app.ask and not phone.open and spend==0)
+    press("F7")
+    assert(not app.ask and phone.open and spend==0)
 elseif mode=="ps" then
     press(nil,"CROSS") press(nil,"SQUARE") press(nil,"SQUARE")
     assert(own[10001] and cash==0 and bank==300000 and spend==1)
@@ -339,6 +430,42 @@ elseif mode=="load" then
     press("RETURN") assert(not app.ask and spend==0)
     vise.gameui.save_get=read
     press("RETURN") assert(app.ask and spend==0)
+elseif mode=="controller_finance" then
+    press("RETURN") assert(app.ask and spend==0)
+    padLT=false frame() assert(not app.ask)
+    padLT=true frame() press("RETURN") assert(app.ask and spend==0)
+    controller=false frame() assert(not app.ask and not phone.open)
+    controller=true frame() press("F7") assert(phone.open)
+    press("RETURN") assert(app.ask and spend==0)
+    family="dualsense" frame() assert(not app.ask and not phone.open)
+    press("F7") press("RETURN") assert(app.ask and spend==0)
+    extraButtons.DPAD_UP=true frame() frame("RETURN")
+    assert(not app.ask and spend==0)
+    extraButtons.DPAD_UP=nil frame() press("RETURN") assert(app.ask and spend==0)
+    press("RETURN") assert(own[10001] and spend==1 and bank==120000)
+    press("RETURN") press("RETURN") assert(spend==1)
+elseif mode=="hud_cancel" then
+    assert(phone.render=="HUD")
+    press("RETURN") assert(app.ask and spend==0)
+    suppressHud=true frame(nil,nil,0.7)
+    assert(not app.ask and spend==0)
+    press("RETURN") assert(not app.ask and spend==0)
+    suppressHud=false frame()
+    press("RETURN") assert(app.ask and spend==0)
+    press("RETURN") assert(own[10001] and spend==1)
+elseif mode=="foreign_cancel" then
+    press("RETURN") assert(app.ask and spend==0)
+    padLT=false extraButtons.LB=true frame() press("LEFT")
+    assert(not phone.open and not app.ask and spend==0)
+    extraButtons.LB=nil padLT=true frame() press("F7")
+    press("RETURN") assert(app.ask and spend==0)
+    padLT=false extraButtons.RB=true frame() press("RIGHT")
+    assert(not phone.open and not app.ask and spend==0)
+elseif mode=="unknown" or mode=="buck_unknown" then
+    press("RETURN") press("RETURN")
+    assert(spend==1 and bank==120000 and not own[10001] and pay.blocked)
+    press("RETURN") press("RETURN") assert(spend==1)
+    assert(not app.ask and not own[10001])
 elseif mode=="payment_key" then
     press("P")
     assert(app.method=="bank" and not app.ask and spend==0)
@@ -380,10 +507,12 @@ with tempfile.TemporaryDirectory() as tmp:
     script = Path(tmp) / "simulation.luau"
     script.write_text(source, encoding="utf-8")
     cli = sys.argv[1] if len(sys.argv) > 1 else "luau"
-    for scenario in ("cash", "pad", "hud", "missing", "nocash", "buck", "reject",
+    for scenario in (sys.argv[2:] or ("all_stores","all_stores_cash","all_stores_mortgage","first_shop","first_hud","moving_checkout","outside_radius","mortgage_filter","release_notice","short_notice",
+                     "cash", "pad", "hud", "missing", "nocash", "buck", "reject",
                      "partial", "cancel", "short", "full", "readonly", "gang", "unread",
                      "ps", "offer", "surface", "nobank", "load", "held", "badges", "locked", "payment_key",
                      "mortgage", "upgrade", "loan", "legacy", "filters", "invalid", "languages", "debtfail",
+                     "controller_finance", "hud_cancel", "foreign_cancel", "unknown", "buck_unknown",
                      "bank_es", "bank_en", "bank_pt", "bank_fr", "bank_it", "bank_pl",
-                     "catalog_es", "catalog_en", "catalog_pt", "catalog_fr", "catalog_it", "catalog_pl"):
+                     "catalog_es", "catalog_en", "catalog_pt", "catalog_fr", "catalog_it", "catalog_pl")):
         subprocess.run([cli, str(script), "-a", scenario], check=True)

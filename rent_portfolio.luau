@@ -1,6 +1,6 @@
--- Leonida Properties 0.7.0. All amounts are whole units of game currency.
+-- Leonida Properties 0.7.3. All amounts are whole units of game currency.
 -- Quotes are pure. Only the core commits them after a confirmed bank operation.
-local P = {build="LP070", entries={}, history={}, revision=0}
+local P = {build="LP073", entries={}, history={}, revision=0}
 local function round(n) return math.floor(n + 0.5) end
 function P.market(p,base,day)
     if not p.game or not day or day == 1 then return base end
@@ -26,6 +26,16 @@ function P.purchase(price,mortgage)
     local principal = price-charge
     local fee = math.ceil(principal/10)
     return charge,{basis=price,level=0,debt=principal+fee,fees=fee}
+end
+-- Bank API reports the booked amount; ADD_CASH reports the resulting balance.
+-- An absent or inconsistent result after a write is ambiguous, not a rejection.
+-- Stop further transactions until a fresh story save is read instead of retrying.
+function P.paymentResult(bank,before,delta,value)
+    local expected=before+delta
+    if type(value)~="number" or value<0 or value%1~=0 then return nil,true end
+    if value==(bank and math.abs(delta) or expected) then return expected,false end
+    if value==(bank and 0 or before) then return nil,false end
+    return nil,true
 end
 function P.quote(id,basis,action)
     local e = P.entries[id] or {basis=basis,level=0,debt=0,fees=0}

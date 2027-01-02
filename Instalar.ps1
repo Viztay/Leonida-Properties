@@ -9,7 +9,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $files = @('rent_mod.luau','lib/rent_phone.luau','lib/rent_streets.luau',
            'lib/rent_gangs.luau','lib/rent_locale.luau','lib/rent_portfolio.luau','rent/icon.png','rent/lp03_font.png')
-$release = '0.7.0'
+$release = '0.7.3'
 $packaged = [IO.Directory]::Exists((Join-Path $PSScriptRoot 'scripts'))
 $windowsHost = $env:OS -eq 'Windows_NT'
 
@@ -290,7 +290,7 @@ function Show-LpLog([string]$Dir, [switch]$Report) {
         $reader = [IO.StreamReader]::new($stream)
         while ($null -ne ($line = $reader.ReadLine())) {
             if ($line -match 'vise_core bootstrap started|Rent: .*Leonida Properties .* loaded:') {
-                $loaded = $line.Contains("Leonida Properties $release loaded:")
+                $loaded = $line.Contains("Leonida Properties $release+mando loaded:")
                 $balance = $null
                 $bank = $cash = $null
                 $icon = $false
@@ -393,6 +393,9 @@ function Invoke-LpChange([bool]$Restore) {
         $plan += [pscustomobject]@{file=$rel; before=$before; after=$after; source=$source; dest=$dest}
     }
     $changes = @($plan | Where-Object { $_.before -ne $_.after })
+    if ($changes.Count -and [IO.File]::Exists((Join-Path (Split-Path -Parent $scripts) '.Leonida-Mando-Multi\manifest.json'))) {
+        throw 'Este port está gestionado por Leonida Mando. Usa Aplicar a ports en Leonida Mando 1.1.1 o posterior para conservar su respaldo.'
+    }
     if (!$changes.Count) { Write-Host 'Los ocho archivos ya están al día.'; return }
     Assert-LpClosed $root
     $snapshot = Join-Path $history (Get-Date -Format 'yyyyMMdd-HHmmss-fffffff')
@@ -488,7 +491,7 @@ Write-Host "Coinciden $same de $($files.Count) archivos con la versión $release
 $main = Join-Path $scripts 'rent_mod.luau'
 if ([IO.File]::Exists($main)) { Write-Host "Actual    $(Get-Content -LiteralPath $main -Encoding UTF8 -TotalCount 1)" }
 if (Get-ChildItem -LiteralPath $scripts -Filter 'VCRB*.luau' -File -ErrorAction SilentlyContinue) {
-    Write-Host 'Real Badges detectado. Usa Mayús+F7 para Real Badges y F7 para Propiedades.'
+    Write-Host 'Real Badges detectado. Usa Mayús+F7 para Real Badges y LT/L2 + cruceta arriba para Propiedades.'
 }
 if (![IO.File]::Exists((Join-Path $scripts 'lib/npc_director.luau'))) { Write-Host 'Bandas opcionales sin npc_director.' }
 if ($Action -eq 'Menu') {

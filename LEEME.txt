@@ -1,5 +1,5 @@
-﻿LEONIDA PROPERTIES 0.7.0   /   LAUNCHER R4   /   VIZTAY
-PC · Modo historia · Requiere VISE con Luau activo
+LEONIDA PROPERTIES 0.7.3+MANDO   /   LAUNCHER R4   /   VIZTAY
+PC · Modo historia · Requiere VISE 1.3.0 con Luau activo
 
 INSTALACIÓN EN WINDOWS
 
@@ -7,7 +7,7 @@ INSTALACIÓN EN WINDOWS
 2. Abre Instalar.cmd. Elige español, inglés, portugués, francés, italiano o polaco.
 3. Selecciona tu motor. Usa + Carpeta si necesitas añadir la raíz de VISE o su carpeta scripts.
 4. Comprueba la ruta. Pulsa «Comprobar» para revisar los archivos o «Instalar o actualizar el mod» para aplicar la versión del ZIP. «Deshacer» recupera el estado anterior.
-5. Entra en modo historia, espera 15 segundos y busca Propiedades en el móvil. Si no aparece, prueba F7 con el móvil abierto.
+5. Entra en modo historia, espera 15 segundos y busca Propiedades en el móvil. Si no aparece, mantén LT/L2 y pulsa arriba en la cruceta.
 
 El launcher de Windows revisa las carpetas al abrirse y cada minuto. «Consultar GitHub» comprueba las versiones publicadas al abrir y cada 30 minutos. «Buscar de nuevo» actualiza la lista. Puedes desactivar las consultas y trabajar sin conexión. Para seguir otros ports, selecciona su fila y guarda el nombre de su repositorio público (autor/repositorio). Solo se consultan metadatos.
 
@@ -19,22 +19,23 @@ Si la ventana no abre, ejecuta Instalar.cmd console desde la carpeta extraída. 
 
 IDIOMAS Y PRIMER NEGOCIO
 
-En Propiedades pulsa L para cambiar entre español, inglés, portugués, francés, italiano y polaco. En Balance también funcionan O, A de Xbox o Cruz de PlayStation. El idioma del launcher se elige por separado.
-
-En «En venta» usa O para cambiar de filtro, F para guardar favoritos y Enter para marcar una ruta. Los precios varían con el día. Acércate a 25 m o menos y abre «Aquí».
-Pulsa la letra O en teclado, A en Xbox o Cruz en PlayStation para elegir banco, efectivo o hipoteca. La hipoteca cobra el 25 % de entrada en el banco. Al resto se añade una comisión del 10 %.
-Revisa el importe y pulsa dos veces Enter, X de Xbox o Cuadrado de PlayStation en menos de seis segundos.
-
-En «Mías», abre la ficha y cambia con O entre vender, mejorar y pedir un préstamo o liquidar la deuda. Cada mejora suma un 20 % de la renta base. La venta descuenta la deuda de la mitad del precio de compra.
-Hasta la mitad de la renta bruta amortiza la deuda. El resto se ingresa en el banco. Consulta los últimos cinco cobros en «Balance».
+Mantén LT/L2 y usa la cruceta para navegar. LT/L2 + arriba abre la aplicación.
+LT/L2 + X/Cuadrado abre una ficha, marca GPS o confirma. Pulsa dos veces sin soltar el gatillo para comprar.
+LT/L2 + A/Cruz cambia filtro, forma de pago u operación. LT/L2 + Y/Triángulo guarda favoritos. LT/L2 + RS/R3 cambia idioma y + B/Círculo vuelve o cierra.
+El teclado no se utiliza. No mantengas LB o RB al usar Propiedades. Si abres otro mod, el panel se cierra.
+Conserva las partidas, ajustes y favoritos. Prueba pendiente en un mando físico.
 
 COMPATIBILIDAD
 
 Suspect 3.2.2 incluye Classic 3.2.1 y Native 3.2.2. Suspect 2.4.0 es de la rama anterior. Consulta las pruebas y limitaciones en README.md.
-La versión 0.7.0 lee partidas v2 y escribe en formato v3. Si vuelves a un mod anterior, restaura también la partida que guardaste antes de instalar. «Deshacer» solo recupera archivos del mod.
+Desde la versión 0.7.0, el mod lee partidas v2 y escribe en formato v3. Si vuelves a un mod anterior, restaura también la partida que guardaste antes de instalar. «Deshacer» solo recupera archivos del mod.
 
-F7 abre Propiedades con el móvil abierto. Mayús+F7 queda libre para Real Badges 2.6. Los mods que alteran dinero, guardado, teclas y teléfono pueden interferir. Comprueba el funcionamiento tras cambiar de port, motor o versión.
+LT/L2 + cruceta arriba abre Propiedades. Los mods que alteran dinero, guardado, teclas y teléfono pueden interferir. Comprueba el funcionamiento tras cambiar de port, motor o versión.
 
 Consulta README.md para conocer los controles, límites y soluciones. Los créditos figuran en AVISOS.txt.
 
 https://github.com/Viztay/Leonida-Properties/releases/latest
+
+Para comprar, acércate a 25 m o menos y elige una tienda en Aquí. Mantén LT/L2. A o Cruz cambia el pago. Pulsa X o Cuadrado dos veces en menos de seis segundos sin soltar el gatillo. La primera confirmación no cobra. Si el saldo es insuficiente, puedes elegir hipoteca con una entrada del 25 % en el banco.
+
+En instalaciones gestionadas por Leonida Mando usa Aplicar a ports en la versión 1.1.1 o posterior para conservar el respaldo común. El ZIP independiente reconoce los perfiles de 36 controles.

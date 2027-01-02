@@ -49,6 +49,11 @@ with tempfile.TemporaryDirectory() as work:
     write(scripts / ".data/rent_mod.json", b"save")
     write(scripts / "rent_mod.luau", b"old version")
     initial = snapshot(scripts)
+    managed = port / ".Leonida-Mando-Multi/manifest.json"
+    write(managed, b"{}")
+    assert "Leonida Mando" in invoke("Install", scripts, False)
+    assert snapshot(scripts) == initial
+    managed.unlink()
     assert "v2.3.0" in invoke("List")
     invoke("Check", scripts)
     assert snapshot(scripts) == initial and not (port / ".Leonida-Properties").exists()
@@ -110,7 +115,7 @@ with tempfile.TemporaryDirectory() as work:
     assert not (newest / "scripts").exists()
     invoke("Install", classic)
     assert len(snapshot(classic / "scripts")) == len(PAYLOAD)
-    evidence = (b"[INFO] Rent: LP04 Leonida Properties 0.7.0 loaded: 511 properties\n"
+    evidence = (b"[INFO] Rent: LP04 Leonida Properties 0.7.3+mando loaded: 511 properties\n"
                 b"[INFO] Rent: LP050 banco=BuckMe saldo=true efectivo=false\n"
                 b"[INFO] Rent: LP04 icono registrado id=17\n")
     write(classic / "vise.log", evidence)
@@ -125,7 +130,7 @@ with tempfile.TemporaryDirectory() as work:
     assert "Real Badges detectado" in invoke("Check", classic)
     write(classic / "scripts/otro.luau", b"-- Leonida Properties 0.4.0")
     assert "Posible copia" in invoke("Install", classic, False)
-    assert "LP 0.7.0" in invoke("List")
+    assert "LP 0.7.3" in invoke("List")
     (classic / "scripts/otro.luau").unlink()
     write(classic / "vise.log", evidence + b"[INFO] vise_core bootstrap started\n")
     assert "Banco (BuckMe) OK" not in invoke("Check", classic)

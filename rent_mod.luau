@@ -1,4 +1,4 @@
--- Leonida Properties 0.7.0. VISE / modo historia. Adaptación de Viztay.
+-- Leonida Properties 0.7.3+mando. VISE / modo historia. Adaptación de Viztay.
 -- Base Rent Mod de extralifemike. Notas originales a continuación.
 --
 -- v0.3 (Dec 16): the game's own shops and businesses are for sale. 511 of them, with their names, kinds and places
@@ -594,7 +594,7 @@ local SAFEHOUSE_STYLE = 0xFA79D23F -- BLIP_STYLE_SAFEHOUSE (docs/ui/map.md), use
 
 local P = require("rent_portfolio")
 local I = require("rent_locale")
-if P.build ~= "LP070" or I.build ~= "LP070" then vise.log("LP070: incomplete package") return end
+if P.build ~= "LP073" or I.build ~= "LP073" then vise.log("LP070: incomplete package") return end
 local T = I.text
 local S = {
     t = 0, ready = false, bank = nil, ped = nil, pos = nil,
@@ -631,14 +631,87 @@ local function log(s) vise.log("Rent: " .. s) end
 local function has(obj,k)
     return type(obj) == "table" and type(obj[k]) == "function"
 end
-local function noPress() return false end
-local input = {
-    just_pressed = has(vise.input, "just_pressed") and vise.input.just_pressed or noPress,
-    pad_just_pressed = has(vise.input, "pad_just_pressed") and vise.input.pad_just_pressed or noPress,
-    is_down = has(vise.input, "is_down") and vise.input.is_down or noPress
-}
+-- Controller-only layer. Sample physical state once per tick, never synthesize keyboard.
+local input = {connected=false, family="none", active=false, edge={}, down={}, captured={}}
+-- A standalone install keeps fixed controls. Leonida Mando owns its optional profile.
+do
+    local ok,map=pcall(require,"leonida_pad")
+    if ok and type(map)=="table" and type(map.props)=="table" and type(map.layer)=="function"
+       and type(map.label)=="function" and type(map.keys)=="table" and #map.keys==36 and type(map.all)=="table" then
+        input.mapping=map
+        log("LP073 perfil compartido")
+    else
+        log("LP073 perfil independiente")
+    end
+end
+local padButtons = input.mapping and input.mapping.all or {"LB","RB","LT","RT","DPAD_UP","DPAD_DOWN","DPAD_LEFT","DPAD_RIGHT","A","B","X","Y","LS","RS","START","BACK"}
+local padAPI=vise.input
+function input.poll()
+    local connected=has(padAPI,"pad_connected") and padAPI.pad_connected()==true
+    input.disconnected=input.connected and not connected
+    input.connected=connected
+    if not connected then
+        if input.family~="none" then log("LP_PAD_OFF") end
+        input.family,input.active,input.foreign="none",false,false
+        input.changedFamily=false
+        table.clear(input.edge) table.clear(input.down) table.clear(input.captured)
+        return
+    end
+    local family=has(padAPI,"pad_type") and padAPI.pad_type() or "generic"
+    if type(family)~="string" then family="generic" end
+    local first=input.family=="none"
+    input.changedFamily=not first and family~=input.family
+    first=first or input.changedFamily
+    if family~=input.family then log("LP_PAD_OK "..family) input.family=family end
+    for _,button in ipairs(padButtons) do
+        local d=padAPI.pad_is_down(button)==true
+        input.edge[button]=not first and d and not input.down[button]
+        input.down[button]=d
+    end
+    local map=input.mapping
+    if map then
+        local layer,k=map.layer(input.down),map.keys
+        input.active=not input.changedFamily and layer==11
+        input.foreign=(layer==1 and input.edge[k[2]]) or
+            (layer==23 and (input.edge[k[24]] or input.edge[k[31]] or input.edge[k[33]])) or
+            (layer==35 and input.edge[k[36]])
+    else
+        local d,e=input.down,input.edge
+        local single=(d.LB and 1 or 0)+(d.LT and 1 or 0)+(d.RB and 1 or 0)+(d.RT and 1 or 0)==1
+        input.active=not input.changedFamily and single and d.LT
+        input.foreign=single and ((d.LB and e.DPAD_LEFT) or (d.RB and (e.DPAD_RIGHT or e.LS or e.START)) or
+            (d.RT and e.DPAD_DOWN))
+    end
+end
+function input.physical(button)
+    local map=input.mapping
+    if not map then return button end
+    return if button=="LT" then map.keys[11] else map.props[button] or button
+end
+function input.pad_just_pressed(button)
+    return input.active and input.edge[input.physical(button)]==true
+end
 function input.propertiesKey()
-    return input.just_pressed("F7") and not input.is_down("SHIFT") and not input.is_down("CTRL")
+    return input.pad_just_pressed("DPAD_UP")
+end
+function input.label(button)
+    if input.mapping then return input.mapping.label(input.physical(button),input.family) end
+    local ps=input.family=="dualsense" or input.family=="dualshock"
+    local nin=input.family=="nintendo"
+    local names=ps and {LT="L2",A="Cruz",B="Circulo",X="Cuadrado",Y="Triangulo",LS="L3",RS="R3",BACK="Crear",START="Opciones"}
+        or nin and {LT="ZL",A="B",B="A",X="Y",Y="X",LS="L3",RS="R3",BACK="-",START="+"}
+        or input.family=="xbox" and {LT="LT",A="A",B="B",X="X",Y="Y",LS="LS",RS="RS",BACK="Vista",START="Menu"}
+        or {LT="LT/L2",A="A/Cruz",B="B/Circulo",X="X/Cuadrado",Y="Y/Triangulo",LS="LS/L3",RS="RS/R3",BACK="Vista/Crear",START="Menu/Opciones"}
+    return names[button] or ({DPAD_UP="Arriba",DPAD_DOWN="Abajo",DPAD_LEFT="Izq",DPAD_RIGHT="Der"})[button] or button
+end
+function input.chord(button) return input.label("LT").."+"..input.label(button) end
+function input.navigation()
+    if not input.mapping then return input.label("LT").." + D-pad" end
+    local t=input.mapping.props
+    if t.DPAD_UP=="DPAD_UP" and t.DPAD_DOWN=="DPAD_DOWN" and t.DPAD_LEFT=="DPAD_LEFT" and t.DPAD_RIGHT=="DPAD_RIGHT" then
+        return input.label("LT").." + D-pad"
+    end
+    return input.label("LT").." + "..input.label("DPAD_UP").."/"..input.label("DPAD_DOWN").." · "..input.label("DPAD_LEFT").."/"..input.label("DPAD_RIGHT")
 end
 local caps = { hud = false, missing = {} }
 do
@@ -650,8 +723,8 @@ do
     need(vise.native,"call","native.")
     need(vise.storage,"get","storage.")
     need(vise.storage,"set","storage.")
-    if input.just_pressed == noPress and input.pad_just_pressed == noPress then
-        table.insert(caps.missing,"input")
+    if not (has(padAPI,"pad_connected") and has(padAPI,"pad_is_down")) then
+        table.insert(caps.missing,"input.pad_connected/pad_is_down")
     end
     if #caps.missing > 0 then
         log("LP04 inicio detenido. Faltan: " .. table.concat(caps.missing,", "))
@@ -661,8 +734,7 @@ do
     local ph = g and g.phone
     log("LP04 API icono=" .. tostring(has(g,"picture_load") and has(ph,"app_add")) ..
         " movil=" .. tostring(has(ph,"is_open")) .. " eventos=" .. tostring(has(ph,"app_poll")) ..
-        " mando=" .. tostring(input.pad_just_pressed ~= noPress) ..
-        " teclado=" .. tostring(input.just_pressed ~= noPress) ..
+        " mando=true teclado=false" ..
         " partida=" .. tostring(has(g,"save_get") and has(g,"save_set")))
 end
 
@@ -861,20 +933,22 @@ function pay.change(method, before, delta)
         -- BuckMe reports the amount booked. Reading again on the same tick
         -- can return the previous balance, even after a successful operation.
         local amount, why = pay.amount(delta < 0 and "BANK_DEBIT" or "BANK_CREDIT", "i64->i64", math.abs(delta))
-        if amount == math.abs(delta) then return expected end
-        if amount and amount > 0 then pay.blocked = true end
+        local after, uncertain=P.paymentResult(true,before,delta,amount)
+        if after~=nil then return after end
+        if uncertain then pay.blocked=true log("LP070 payment outcome uncertain; transactions blocked") end
         return nil, why or ("importe recibido " .. tostring(amount))
     end
     if expected > 999999999 then return nil, "límite de saldo" end
     local after, why = pay.amount("ADD_CASH", "u32,i64->i64", method == "cash" and WALLET or BANK, delta)
-    if after == expected then return after end
-    if after and after ~= before then pay.blocked = true end
+    local result, uncertain=P.paymentResult(false,before,delta,after)
+    if result~=nil then return result end
+    if uncertain then pay.blocked=true log("LP070 payment outcome uncertain; transactions blocked") end
     return nil, why or ("saldo inesperado " .. tostring(after))
 end
 function pay.allowed()
     if P.invalid then return false,T("Datos de gestión no válidos") end
     if pendingGang ~= "" then return false,T("Falta el módulo de bandas") end
-    if pay.blocked then return false,T("Pago parcial. Revisa la partida y vise.log") end
+    if pay.blocked then return false,T("Pago incierto. Revisa la partida y vise.log") end
     if not story.settled or story.dirty or story.readFailed or story.why == "not_read" then
         return false,T("Guardado pendiente")
     end
@@ -1197,13 +1271,14 @@ local function buy(p, method)
     local after,why=pay.change(account,bal,-cost)
     if not after then
         log("LP070 payment "..method.." "..tostring(why))
-        tell(pay.blocked and T("Pago parcial. Revisa la partida y vise.log") or T("Pago rechazado"),8)
+        tell(pay.blocked and T("Pago incierto. Revisa la partida y vise.log") or T("Pago rechazado"),8)
         return
     end
     S[account]=after
     own[p.id]=true
     P.put(p.id,entry)
     saveOwn("bought "..pname(p))
+    log("LP073 bought id="..p.id.." method="..method.." pending="..tostring(story.dirty))
     blips.dirty=true
     tell(T("Ya es tuya").." / "..pname(p).." / "..pay.names[method].." -"..money(cost),5)
 end
@@ -1239,7 +1314,7 @@ local function manage(p,request)
     if q.delta~=0 then after,why=pay.change("bank",before,q.delta) end
     if not after then
         log("LP070 "..q.action.." "..tostring(why))
-        tell(pay.blocked and T("Pago parcial. Revisa la partida y vise.log") or T("Pago rechazado"),8)
+        tell(pay.blocked and T("Pago incierto. Revisa la partida y vise.log") or T("Pago rechazado"),8)
         return false
     end
     S.bank=after
@@ -1564,7 +1639,7 @@ local function scanUndo()
     end
     if S.t >= scan.undoAsk then
         scan.undoAsk = S.t + 4
-        tell(T("Deshacer búsqueda").." / Ctrl+Backspace / "..#scan.last,5)
+        tell(T("Deshacer búsqueda").." / "..input.chord("BACK").." / "..#scan.last,5)
         return
     end
     scan.undoAsk = 0
@@ -1606,8 +1681,7 @@ local function editorStep()
     if not S.editor or S.out then return end
     local p, d = S.near, S.nearDist
     local here = p ~= nil and d ~= nil and d <= EDIT_NEAR
-    local ctrl = input.is_down("CTRL")
-    if input.just_pressed("F8") and not input.is_down("SHIFT") and not ctrl then
+    if input.pad_just_pressed("X") and S.pos then
         if here and own[p.id] then tell(T("Vende antes de editar"),4)
         elseif here and p.game then
             tell(T("Local fijo").." / "..pname(p),5)
@@ -1628,9 +1702,9 @@ local function editorStep()
             log(string.format("editor: marked property %d at %.2f, %.2f, %.2f", np.id, np.x, np.y, np.z))
         end
     end
-    if input.just_pressed("F8") and ctrl and not input.is_down("SHIFT") then scanStart() end
-    if input.just_pressed("BACKSPACE") and ctrl then scanUndo() end
-    if input.just_pressed("BACKSPACE") and not ctrl then
+    if input.pad_just_pressed("Y") and S.pos then scanStart() end
+    if input.pad_just_pressed("BACK") then scanUndo() end
+    if input.pad_just_pressed("B") then
         if not here then
             tell(T("Sin negocios cercanos"),5)
         elseif own[p.id] then tell(T("Vende antes de editar"),4)
@@ -1650,7 +1724,7 @@ local function editorStep()
             log(string.format("editor: removed property %d", p.id))
         else
             S.delAsk, S.delAskAt = p.id, S.t
-            tell(T("Eliminar").." / "..pname(p).." / Backspace",5)
+            tell(T("Eliminar").." / "..pname(p).." / "..input.chord("B"),5)
         end
     end
 end
@@ -1660,67 +1734,65 @@ end
 local function phoneStep(out)
     phone.justOpened = false
     local g = vise.gameui
-    -- Runners without the phone API can still draw the same pages via HUD.
-    phone.hudOnly = not has(g and g.phone,"is_open") or phone.stateError == true
-    if phone.hudOnly then
-        if not caps.hud then phone.open = false return end
-        if phone.open and (input.propertiesKey() or (not RP.detail and
-            (input.just_pressed("BACKSPACE") or input.pad_just_pressed("B")))) then
-            phone.open = false
-        elseif not phone.open and input.propertiesKey() then
-            phone.open, phone.justOpened, phone.started = true, true, S.t
-            phone.render, S.hudAt = nil, nil
-        end
-        phone.mode = 1
-        return
+    local physicalPhone=has(g and g.phone,"is_open") and not phone.stateError
+    if input.foreign or not input.connected or S.editor then
+        if phone.open then log("LP_PAD_CLOSE "..(input.foreign and "foreign" or "inactive")) end
+        phone.open,phone.manual=false,false
+        if RP then RP.ask=nil end
     end
-    if not out then phone.open = false end
-    if not g or type(g.phone) ~= "table" then return end
-    if not phone.id and not phone.stopRegister and S.t >= (phone.retryAt or 0) then
-        phone.attempts = (phone.attempts or 0) + 1
-        phone.retryAt = S.t + 2 ^ phone.attempts
-        if not phone.icon and has(g,"picture_load") then
-            local ok, key, why = pcall(g.picture_load, "rent/icon.png", "rent_icon")
-            if ok and type(key) == "string" and key ~= "" then
-                phone.icon = key
-            else
-                log("LP04 icono pendiente: " .. tostring(why or key))
+    if phone.open and not phone.manual and not out then phone.open=false end
+    local launch=false
+    if g and type(g.phone)=="table" then
+        if not phone.id and not phone.stopRegister and S.t >= (phone.retryAt or 0) then
+            phone.attempts = (phone.attempts or 0) + 1
+            phone.retryAt = S.t + 2 ^ phone.attempts
+            if not phone.icon and has(g,"picture_load") then
+                local ok, key, why = pcall(g.picture_load, "rent/icon.png", "rent_icon")
+                if ok and type(key) == "string" and key ~= "" then
+                    phone.icon = key
+                else
+                    log("LP04 icono pendiente: " .. tostring(why or key))
+                end
+            end
+            if phone.icon and has(g.phone,"app_add") then
+                local ok, id, why = pcall(g.phone.app_add, "rentmod", T("Propiedades"), phone.icon)
+                if ok and type(id) == "number" then
+                    phone.id = id
+                    log("LP04 icono registrado id=" .. tostring(id))
+                else
+                    log("LP04 app_add: " .. tostring(why or id))
+                    -- Don't duplicate an entry if an unknown success value was returned.
+                    if ok and id then phone.stopRegister = true end
+                end
+            end
+            if phone.attempts >= 4 then phone.stopRegister = true end
+            if phone.stopRegister and not phone.id then
+                log("LP04 sin icono. Prueba "..input.chord("DPAD_UP"))
             end
         end
-        if phone.icon and has(g.phone,"app_add") then
-            local ok, id, why = pcall(g.phone.app_add, "rentmod", T("Propiedades"), phone.icon)
-            if ok and type(id) == "number" then
-                phone.id = id
-                log("LP04 icono registrado id=" .. tostring(id))
-            else
-                log("LP04 app_add: " .. tostring(why or id))
-                -- Don't duplicate an entry if an unknown success value was returned.
-                if ok and id then phone.stopRegister = true end
+        if out and phone.id ~= nil and has(g.phone,"app_poll") then
+            local ok, opened = pcall(g.phone.app_poll, phone.id)
+            if not ok and not phone.pollError then
+                phone.pollError = true
+                log("LP04 phone.app_poll error: " .. tostring(opened))
             end
-        end
-        if phone.attempts >= 4 then phone.stopRegister = true end
-        if phone.stopRegister and not phone.id then
-            log("LP04 sin icono. Prueba F7 con el movil abierto.")
+            launch = ok and opened == phone.id and input.active
         end
     end
-    if not out then return end
-    local launch = false
-    if phone.id ~= nil and has(g.phone,"app_poll") then
-        local ok, opened = pcall(g.phone.app_poll, phone.id)
-        if not ok and not phone.pollError then
-            phone.pollError = true
-            log("LP04 phone.app_poll error: " .. tostring(opened))
-        end
-        launch = ok and opened == phone.id
-    end
-    if not phone.open and (launch or input.propertiesKey()) then
-        phone.justOpened, phone.started = true, S.t
-        phone.mode, phone.render, phone.open, S.hudAt = 0, nil, true, nil
-        if not has(vise.native,"handle_valid") and caps.hud then phone.mode = 1 end
-        log("LP04 apertura=" .. (launch and "icono" or "F7"))
-    end
-    if phone.open and not (RP and RP.detail) and (input.just_pressed("BACKSPACE") or input.pad_just_pressed("B")) then
-        phone.open = false
+    if not input.connected or input.foreign or S.editor then return end
+    if phone.open and not (RP and RP.detail) and input.pad_just_pressed("B") then
+        phone.open,phone.manual=false,false
+        log("LP_PAD_CLOSE back")
+    elseif not phone.open and (launch or input.propertiesKey()) then
+        local manual=not (out and physicalPhone)
+        if manual and not caps.hud then return end
+        phone.justOpened,phone.started=true,S.t
+        phone.mode,phone.render,phone.open,S.hudAt=(manual and 1 or 0),nil,true,nil
+        phone.manual=manual
+        if not has(vise.native,"handle_valid") and caps.hud then phone.mode=1 end
+        log("LP_PAD_OPEN "..(launch and "icono" or input.chord("DPAD_UP")))
+    elseif phone.open and not input.active and RP then
+        RP.ask=nil
     end
 end
 
@@ -1736,91 +1808,61 @@ phone.CTL_NAMES = { "INPUT_CELLPHONE_UP", "INPUT_CELLPHONE_DOWN", "INPUT_CELLPHO
     "INPUT_CELLPHONE_SCROLL_RIGHT" }
 -- One input sample per tick before the phone masks its game controls.
 -- A fallback action can open a listing or request a map marker only.
-local lastDown = {}
-local function edge(tag,fn,downFn,key,prime)
-    local ok,pressed = pcall(fn,key)
-    local down = false
-    if type(downFn)=="function" then
-        local read,value = pcall(downFn,key)
-        down = read and value==true
-    end
-    local hit = not prime and not lastDown[tag] and ((ok and pressed==true) or down)
-    lastDown[tag] = down
-    return hit
-end
-
 local function samplePhone()
-    phone.action = nil
-    local prime = phone.justOpened
-    local padDown = vise.input and vise.input.pad_is_down
-    local letter = edge("kx",input.just_pressed,input.is_down,"X",prime)
-    local language = edge("lang",input.just_pressed,input.is_down,"L",prime)
-    local favorite = edge("fav",input.just_pressed,input.is_down,"F",prime) or edge("favy",input.pad_just_pressed,padDown,"Y",prime)
-    local payment = edge("payment",input.just_pressed,input.is_down,"O",prime)
-    local enter = edge("ke",input.just_pressed,input.is_down,"RETURN",prime)
-    local square = edge("px",input.pad_just_pressed,padDown,"X",prime)
-    local cross = edge("pa",input.pad_just_pressed,padDown,"A",prime)
-    local psSquare = edge("ps",input.pad_just_pressed,padDown,"SQUARE",prime)
-    local psCross = edge("pc",input.pad_just_pressed,padDown,"CROSS",prime)
-    if prime then
-        local f = vise.input and vise.input.pad_connected
-        local ok,v = pcall(f)
-        log("LP050 entrada lista mando=" .. (ok and tostring(v) or "desconocido"))
-        return
-    end
-    if language then phone.action="lang"
-    elseif favorite then phone.action="fav"
-    elseif payment then phone.action = "pago"
-    elseif letter then phone.action = "teclado-X"
-    elseif cross or psCross then phone.action = "A/Cross"
-    elseif enter then phone.action = "Enter"
-    elseif square or psSquare then phone.action = "X/Square"
-    elseif RP and RP.mapInput and RP.mapInput() then
-        -- Read only the accept/option actions relevant to a visible offer.
-        for _,i in ipairs(phone.mapInputs) do
-            for _,group in ipairs({0,2}) do
-                if call("0xE224B6D0A7FBE8EF","i32,u32->b",group,i[2]) == true then
-                    phone.action = "juego-" .. i[1]
-                    return
-                end
+    phone.action=nil
+    if phone.justOpened or not input.active then return end
+    -- A financial press must be deliberate. Never interpret X alongside another held action.
+    if input.pad_just_pressed("X") then
+        for _,button in ipairs(padButtons) do
+            if button~=input.physical("LT") and button~=input.physical("X") and input.down[button] then
+                if RP then RP.ask=nil end
+                log("LP_PAD_CANCEL mixed")
+                return
             end
         end
     end
+    if input.pad_just_pressed("RS") then phone.action="lang"
+    elseif input.pad_just_pressed("Y") then phone.action="fav"
+    elseif input.pad_just_pressed("A") then phone.action="pago"
+    elseif input.pad_just_pressed("X") then phone.action="X/Square" end
+    if phone.action then log("LP_PAD_ACTION "..phone.action) end
 end
 
+-- Profiles verified by VISE 1.3.0's ui_kit_game.luau.
+input.blocks={
+    DPAD_UP={0x4CF871D0}, DPAD_DOWN={0x0F39B3D4,0x972F8D1E,0xE8342FF2,0x580C4473},
+    DPAD_LEFT={0x22E0F7E7,0x9785CE13}, DPAD_RIGHT={0xF1301666,0xB73BCA77,0xF19BE385},
+    A={0x8FFC75D6,0x65D24C98}, B={0xB2F377E8,0x9959A6F0},
+    X={0xD9D0E1C0,0xE30CD707,0xDB096B85}, Y={0xCEFD9220,0xFEFAB9B4},
+    LS={0x63A0D258}, RS={0x9959A6F0}, BACK={0x7F8D09B8},
+}
+function input.block(capture)
+    local any=false
+    for button,ids in pairs(input.blocks) do
+        if (capture or input.captured[button]) and input.down[button] then
+            input.captured[button]=true any=true
+            for _,id in ipairs(ids) do call("PAD::DISABLE_CONTROL_ACTION","i32,u32,b->",0,id,false) end
+        else
+            input.captured[button]=nil
+        end
+    end
+    return any
+end
 local function appControlsOff()
+    local capture=input.active and (phone.open or S.editor or input.opening)
+    local any=input.block(capture)
     if not phone.open then return end
-    if not phone.ctl then
-        phone.ctl = {}
-        for _, n in ipairs(phone.CTL_NAMES) do table.insert(phone.ctl, { n, vise.joaat(n) }) end
-    end
-    if not phone.mapInputs then
-        local wanted = { INPUT_CELLPHONE_SELECT=true, INPUT_CELLPHONE_OPTION=true,
-            INPUT_FRONTEND_ACCEPT=true, INPUT_FRONTEND_X=true, INPUT_GAME_MENU_ACCEPT=true }
-        phone.mapInputs = {}
-        for _,c in ipairs(phone.ctl) do
-            if wanted[c[1]] then table.insert(phone.mapInputs,c) end
-        end
-    end
     samplePhone()
-    if RP and RP.detail and not phone.backCtl then
-        phone.backCtl = {}
-        for _, n in ipairs({ "INPUT_CELLPHONE_CANCEL", "INPUT_FRONTEND_CANCEL", "INPUT_GAME_MENU_CANCEL" }) do
-            table.insert(phone.backCtl, { n, vise.joaat(n) })
+    if phone.manual or not input.active or not any then return end
+    if not phone.ctl then
+        phone.ctl={}
+        for _,n in ipairs(phone.CTL_NAMES) do table.insert(phone.ctl,vise.joaat(n)) end
+        for _,n in ipairs({"INPUT_CELLPHONE_CANCEL","INPUT_FRONTEND_CANCEL","INPUT_GAME_MENU_CANCEL"}) do
+            table.insert(phone.ctl,vise.joaat(n))
         end
     end
-    local lists = { phone.ctl }
-    if RP and RP.detail then table.insert(lists, phone.backCtl) end
-    for _, cl in ipairs(lists) do
-    for _, c in ipairs(cl) do
-        for _, gp in ipairs({ 0, 2 }) do
-            local _, e = call("0xF863094301664992", "i32,u32,b->", gp, c[2], true)
-            if e and not phone.ctlErr then
-                phone.ctlErr = true
-                log("switching off the phone's own keys FAILED: " .. tostring(e))
-            end
-        end
-    end
+    for _,id in ipairs(phone.ctl) do
+        for _,gp in ipairs({0,2}) do call("PAD::DISABLE_CONTROL_ACTION","i32,u32,b->",gp,id,true) end
     end
 end
 
@@ -1833,12 +1875,12 @@ do
     RP = (okR and type(mod) == "table") and mod or nil
     log("phone pages (lib\\rent_phone.luau): " .. (RP and "loaded" or ("FAILED " .. tostring(mod))))
 end
-if not RP or type(RP.compact) ~= "function" or RP.build ~= "LP070" then
-    log("LP050 falta lib/rent_phone.luau 0.7.0. Copia juntos los scripts de la misma version.")
+if not RP or type(RP.compact) ~= "function" or RP.build ~= "LP073" then
+    log("LP050 falta lib/rent_phone.luau 0.7.3+mando. Copia juntos los scripts de la misma version.")
     return
 end
 ctx = { call = call, log = log, input = input, S = S, props = props, own = own, money = money, pname = pname, about = about,
-    pay = pay, priceOf = priceOf, rentOf = rentOf, rentTotal = rentTotal, sellValue = sellValue, manage = manage, buy = buy, P=P, I=I, T=T, setLocale=setLocale, grossOf=grossOf,
+    tell = tell, pay = pay, priceOf = priceOf, rentOf = rentOf, rentTotal = rentTotal, sellValue = sellValue, manage = manage, buy = buy, P=P, I=I, T=T, setLocale=setLocale, grossOf=grossOf,
     basePrice=basePrice, space=function() return #encodeOwn(nil,nil,nil,true) end,
     waypoint = waypoint, nav = nav, phone = phone, findProp = findProp, BUY_NEAR = BUY_NEAR, CONFIRM = CONFIRM_SECONDS, addr = addrOf,
     got = function(id) return got[id] or 0 end,
@@ -1882,16 +1924,30 @@ if not GG then log("LP04 bandas inactivas. Revisar lib/npc_director.luau y rent_
 -- near its 8 MB budget, 16:43). A house marked later loads it again for a moment.
 ST.state = "start" -- addresses are worked out over the first ticks (streetsStep)
 
-log(string.format("LP04 Leonida Properties 0.7.0 loaded: %d properties (%d of them the game's own shops)", #props, #SHOPS))
+log(string.format("LP04 Leonida Properties 0.7.3+mando loaded: %d properties (%d of them the game's own shops)", #props, #SHOPS))
 
 vise.on_tick(function(dt)
     S.t += (dt or 0)
+    input.poll()
+    if input.disconnected or input.foreign or input.changedFamily then
+        phone.open,phone.manual,S.editor,scan.active=false,false,false,false
+        RP.ask,RP.detail=nil,nil
+        S.delAsk,scan.undoAsk=nil,0
+        log("LP_PAD_CANCEL "..(input.foreign and "foreign" or (input.changedFamily and "family" or "disconnect")))
+    end
+    if not input.active then
+        if RP.ask and RP.ask.what=="buy" and phone.open then
+            tell(T("Compra cancelada. Mantén").." "..input.label("LT"),4)
+            log("LP073 cancel modifier")
+        end
+        RP.ask=nil S.delAsk=nil scan.undoAsk=0
+    end
     storySync()
     if pendingGang ~= "" or P.invalid then S.editor = false scan.active = false S.testReq = nil end
     if S.t < START_DELAY then return end
     local fadedIn = call("CAMERA::IS_SCREEN_FADED_IN", "->b")
     S.faded = fadedIn == false
-    if S.faded then RP.ask = nil return end
+    if S.faded then RP.ask=nil phone.open,phone.manual=false,false return end
 
     if not S.ready then
         pay.buck = pay.resolves("BANK_DEBIT") and pay.resolves("BANK_CREDIT")
@@ -1919,11 +1975,13 @@ vise.on_tick(function(dt)
         end
     end
 
-    -- editor on / off
-    if not P.invalid and pendingGang == "" and input.just_pressed("F8") and input.is_down("SHIFT") and not out then
-        S.editor = not S.editor
-        tell(T("Editor").." / "..(S.editor and "F8" or T("Cerrar")),5)
+    -- Explicit editor layer, never available while the property app is open.
+    if not P.invalid and pendingGang=="" and input.pad_just_pressed("LS") and not out and not phone.open then
+        S.editor=not S.editor
+        S.delAsk,scan.undoAsk=nil,0
+        tell(T("Editor").." / "..input.chord("LS"),5)
     end
+    input.opening=input.active and (input.edge.DPAD_UP or input.edge.LS or (phone.open and input.edge.B))
     local okE, errE = pcall(editorStep)
     if not okE then log("editor error: " .. tostring(errE)) end
     local okS, errS = pcall(scanStep)
@@ -1957,7 +2015,10 @@ vise.on_tick(function(dt)
     end
 
     local okP, errP = pcall(phoneStep, out)
-    if phone.justOpened then pay.refresh() end
+    if phone.justOpened then
+        pay.refresh()
+        if okP and phone.open and RP and RP.arrival then okP,errP = pcall(RP.arrival,ctx) end
+    end
     if not okP then phone.open = false end
     if not okP and not S.phoneErr then
         S.phoneErr = true
@@ -1979,16 +2040,20 @@ vise.on_tick(function(dt)
     if RP and RP.compact then
         if not phone.open then
             RP.detail, RP.ask, phone.render, S.hudAt = nil, nil, nil, nil
-        elseif not phone.justOpened and not phone.hudOnly and input.propertiesKey() and caps.hud then
-            phone.mode = 1 - phone.mode
-            phone.started, S.hudAt, RP.ask, phone.render = S.t, nil, nil, nil
         elseif not phone.justOpened and ((phone.render == "PHONE" and RP.live) or
             (phone.render == "HUD" and S.hudAt and S.t-S.hudAt < 0.6)) then
             local okI,errI = pcall(RP.input,ctx)
-            if not okI and not S.inErr then S.inErr=true log("app input error: "..tostring(errI)) end
+            if not okI then
+                RP.ask=nil
+                if not S.inErr then S.inErr=true log("app input error: "..tostring(errI)) end
+            end
+        else
+            -- Never keep a financial quote when the view is not accepting input.
+            RP.ask=nil
         end
         local okD,errD = pcall(RP.screenStep,ctx,ped,phone.open and phone.mode == 0)
         if not okD then
+            RP.ask=nil
             RP.live = false
             RP.giveBack(ctx)
             if not S.drawErr then S.drawErr=true log("LP04 error: "..tostring(errD)) end
@@ -2008,6 +2073,7 @@ vise.on_tick(function(dt)
                 log("LP04 HUD error: " .. S.hudFailure)
             end
             if phone.render ~= render then
+                RP.ask=nil
                 phone.render = render
                 log("LP04 vista="..render)
             end
@@ -2034,11 +2100,11 @@ vise.on_tick(function(dt)
     end
     if S.editor then
         local lines = {
-            T("Editor").."   Shift+F8 / "..T("Cerrar"),
-            "F8 / "..T("Marcar o cambiar tipo"),
-            "Backspace x2 / "..T("Eliminar"),
-            "Ctrl+F8 / "..T("Buscar locales").." "..SCAN_RADIUS.." m",
-            "Ctrl+Backspace x2 / "..T("Deshacer búsqueda"),
+            T("Editor").."   "..input.chord("LS").." / "..T("Cerrar"),
+            input.chord("X").." / "..T("Marcar o cambiar tipo"),
+            input.chord("B").." x2 / "..T("Eliminar"),
+            input.chord("Y").." / "..T("Buscar locales").." "..SCAN_RADIUS.." m",
+            input.chord("BACK").." x2 / "..T("Deshacer búsqueda"),
         }
         if scan.active then table.insert(lines,T("Buscando").." "..math.floor(100*scan.k/math.max(1,scan.m*scan.m)).."%") end
         if p and d and d<=EDIT_NEAR then

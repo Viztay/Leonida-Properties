@@ -1,0 +1,59 @@
+{
+  "schema": "vise.mod_test_report.v1",
+  "passed": 7,
+  "failed": 0,
+  "duration_ms": 426.202,
+  "files": [
+    {
+      "file": "tests/controller.test.luau",
+      "passed": 5,
+      "failed": 0,
+      "duration_ms": 316.365,
+      "tests": [
+        {
+          "name": "Properties loads and ignores keyboard and foreign chords",
+          "ok": true,
+          "duration_ms": 212.175
+        },
+        {
+          "name": "L2+up opens and shares no actions with other modifiers",
+          "ok": true,
+          "duration_ms": 30.538
+        },
+        {
+          "name": "Foreign activations close and cancel Properties",
+          "ok": true,
+          "duration_ms": 21.997
+        },
+        {
+          "name": "Mixed financial chord is cancelled without issuing X action",
+          "ok": true,
+          "duration_ms": 12.623
+        },
+        {
+          "name": "Real Badges closes Properties, RT is not a second payment modifier",
+          "ok": true,
+          "duration_ms": 6.537
+        }
+      ]
+    },
+    {
+      "file": "tests/payments.test.luau",
+      "passed": 2,
+      "failed": 0,
+      "duration_ms": 89.715,
+      "tests": [
+        {
+          "name": "BuckMe distinguishes confirmed, rejected and uncertain payments",
+          "ok": true,
+          "duration_ms": 62.443
+        },
+        {
+          "name": "ADD_CASH distinguishes exact balance, unchanged balance and uncertainty",
+          "ok": true,
+          "duration_ms": 0.005
+        }
+      ]
+    }
+  ]
+}

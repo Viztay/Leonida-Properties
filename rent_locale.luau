@@ -1,10 +1,19 @@
--- Leonida Properties 0.7.0
+-- Leonida Properties 0.7.3
 -- Shared by the phone, HUD, property editor, map and gang notifications.
-local I = {build="LP070"}
+local I = {build="LP073"}
 local codes = {"es","en","pt","fr","it","pl"}
 local names = {"Español","English","Português","Français","Italiano","Polski"}
 local index=1
 local labels={
+    ["Cambiar pago"]={"Cambiar pago","Switch payment","Mudar pagamento","Changer le paiement","Cambia pagamento","Zmień płatność"},
+    ["Compra cancelada. Mantén"]={"Compra cancelada. Mantén","Cancelled. Hold","Compra cancelada. Segure","Achat annulé. Maintenir","Acquisto annullato. Tieni","Anulowano. Przytrzymaj"},
+    ["Cambiar acción"]={"Cambiar acción","Switch action","Trocar ação","Changer d'action","Cambia azione","Zmien akcje"},
+    ["Ver detalles"]={"Ver detalles","View details","Ver detalhes","Voir détails","Vedi dettagli","Zobacz szczególy"},
+    ["Idioma"]={"Idioma","Language","Idioma","Langue","Lingua","Jezyk"},
+    ["Ver ficha"]={"Ver ficha","View listing","Ver ficha","Voir fiche","Vedi scheda","Zobacz opis"},
+    ["Ver pagos"]={"Ver pagos","View payments","Ver pagamentos","Voir paiements","Vedi pagamenti","Zobacz platnosci"},
+    ["Confirmar compra"]={"Confirmar compra","Confirm purchase","Confirmar compra","Confirmer achat","Conferma acquisto","Potwierdz zakup"},
+    ["Volver"]={"Volver","Back","Voltar","Retour","Indietro","Wróc"},
     ["Propiedades"]={"Propiedades","Properties","Propriedades","Propriétés","Proprietà","Nieruchomości"},
     ["Mías"]={"Mías","Mine","Minhas","Mes biens","Mie","Moje"},
     ["Aquí"]={"Aquí","Here","Aqui","Ici","Qui","Tutaj"},
@@ -27,7 +36,7 @@ local labels={
     ["Liquidar deuda"]={"Liquidar deuda","Pay off debt","Quitar dívida","Rembourser","Salda debito","Spłać dług"},
     ["Datos de gestión no válidos"]={"Datos de gestión no válidos","Invalid portfolio data","Dados inválidos","Données invalides","Dati non validi","Błędne dane portfela"},
     ["Falta el módulo de bandas"]={"Falta el módulo de bandas","Gang module missing","Falta o módulo de gangues","Module de gangs absent","Modulo bande assente","Brak modułu gangów"},
-    ["Pago parcial. Revisa la partida y vise.log"]={"Pago parcial. Revisa la partida y vise.log","Partial payment. Check save and log","Pagamento parcial. Veja o registro","Paiement partiel. Voir le journal","Pagamento parziale. Vedi registro","Częściowa wpłata. Sprawdź zapis i log"},
+    ["Pago incierto. Revisa la partida y vise.log"]={"Pago incierto. Revisa la partida y vise.log","Uncertain payment. Check save and log","Pagamento incerto. Veja o registro","Paiement incertain. Voir le journal","Pagamento incerto. Vedi registro","Niepewna wplata. Sprawdz zapis i log"},
     ["Guardado pendiente"]={"Guardado pendiente","Save pending","Salvamento pendente","Sauvegarde en attente","Salvataggio in attesa","Oczekiwanie na zapis"},
     ["No queda espacio para guardar"]={"No queda espacio para guardar","Not enough save space","Sem espaço para salvar","Sauvegarde pleine","Spazio esaurito","Brak miejsca na zapis"},
     ["Pago rechazado"]={"Pago rechazado","Payment declined","Pagamento recusado","Paiement refusé","Pagamento rifiutato","Płatność odrzucona"},
@@ -186,6 +195,11 @@ local labels={
     ["Añadidos"]={"Añadidos","Added","Adicionados","Ajouts","Aggiunti","Dodano"},
     ["Eliminados"]={"Eliminados","Removed","Removidos","Suppressions","Rimossi","Usunięto"},
     ["Local fijo"]={"Local fijo","Fixed listing","Imóvel fixo","Bien fixe","Immobile fisso","Stały lokal"},
+    ["Enter / A: ver pagos"]={"Enter / A: ver pagos","Enter / A: payments","Enter / A: pagar","Entrée / A: paiement","Invio / A: pagamenti","Enter / A: płatności"},
+    ["Enter GPS   Compra a 25 m"]={"Enter GPS   Compra a 25 m","Enter GPS   Buy within 25 m","Enter GPS   Compre a 25 m","Entrée GPS   Achat à 25 m","Invio GPS   Acquista a 25 m","Enter GPS   Kup do 25 m"},
+    ["Ver formas de pago"]={"Ver formas de pago","View payment options","Ver formas de pagamento","Modes de paiement","Metodi di pagamento","Metody płatności"},
+    ["O / A: cambiar"]={"O / A: cambiar","O / A: switch","O / A: trocar","O / A: changer","O / A: cambia","O / A zmień"},
+    ["Enter x2 / X mando x2"]={"Enter x2 / X mando x2","Enter x2 / Pad X x2","Enter x2 / Pad X x2","Entrée x2 / Pad X x2","Invio x2 / Pad X x2","Enter x2 / Pad X x2"},
 }
 function I.text(key)
     local row=labels[key]
