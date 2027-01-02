@@ -206,5 +206,3 @@ python -B test_installer.py
 La primera prueba simula las funciones de VISE y ejecuta el código de la app. La segunda crea el ZIP junto a la carpeta del repositorio. La tercera instala ese ZIP en carpetas temporales y comprueba la restauración, los archivos ajenos y los errores de copia. Los archivos de prueba solo están en el repositorio.
 
 </details>
-
-Basado en Rent Mod de extralifemike. [Créditos y avisos](AVISOS.txt) · [Licencia del repositorio](LICENSE)
